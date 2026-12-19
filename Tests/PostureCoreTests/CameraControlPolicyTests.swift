@@ -36,6 +36,17 @@ struct CameraControlPolicyTests {
         #expect(!result3)
     }
 
+    /// Eokkae's own session resets the camera to 1920x1080 at 30 fps when it gains a connection (the alert banner's
+    /// preview) and the hold does not take. That change is not another app's, so the camera must stay Eokkae's
+    /// until the system says another process runs it.
+    @Test func aChangeItDidNotApplyKeepsTheCameraUntilAnotherProcessIsSeen() {
+        var policy = CameraControlPolicy()
+        policy.sessionWillStart(othersRunning: false)
+        let needsCheck = policy.deviceChanged(matchesApplied: false)
+        #expect(needsCheck)
+        #expect(policy.control == .ours)
+    }
+
     @Test func reclaimsOnlyOnceNobodyElseRunsTheCamera() {
         var policy = CameraControlPolicy()
         policy.sessionWillStart(othersRunning: true)
