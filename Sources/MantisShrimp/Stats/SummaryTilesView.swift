@@ -8,21 +8,37 @@ struct SummaryTilesView: View {
     let summary: PostureSummary
 
     var body: some View {
-        HStack(spacing: StatsLayout.sectionSpacing) {
-            SummaryTile(title: "측정 시간", value: DurationText.format(summary.monitoredSeconds))
-            SummaryTile(title: "바른 자세", value: goodPostureText)
-            SummaryTile(title: "가장 잦은 문제 자세", value: summary.topIssue?.title ?? Self.noIssueText)
-            SummaryTile(title: "측정 못 함", value: unmeasuredText)
+        VStack(alignment: .leading, spacing: StatsLayout.itemSpacing) {
+            HStack(alignment: .top, spacing: StatsLayout.sectionSpacing) {
+                ForEach(PostureState.classified, id: \.self) { state in
+                    SummaryTile(
+                        title: state.title,
+                        value: DurationText.format(states.seconds(for: state)),
+                        detail: share(of: state),
+                        tint: state.color
+                    )
+                }
+                SummaryTile(title: "가장 잦은 문제 자세", value: summary.topIssue?.title ?? Self.noIssueText)
+            }
+            Text(footnote)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 
-    private var unmeasuredText: String {
-        guard let fraction = summary.unmeasuredFraction else { return Self.noDataText }
-        return "\(DurationText.format(summary.unmeasuredSeconds)) (\(PercentText.format(fraction)))"
+    private var states: PostureStateDurations {
+        summary.states
     }
 
-    private var goodPostureText: String {
-        guard let fraction = summary.goodFraction else { return Self.noDataText }
-        return PercentText.format(fraction)
+    private func share(of state: PostureState) -> String {
+        states.fraction(for: state).map(PercentText.format) ?? Self.noDataText
+    }
+
+    private var footnote: String {
+        var parts = ["비율은 바른 자세·안 좋은 자세·부재중을 더한 시간 기준이에요."]
+        if states.unmeasuredSeconds > 0 {
+            parts.append("측정 못 함(보정 중 등) \(DurationText.format(states.unmeasuredSeconds))은 빼고 계산했어요.")
+        }
+        return parts.joined(separator: " ")
     }
 }

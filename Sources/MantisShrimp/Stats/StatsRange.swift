@@ -33,7 +33,14 @@ enum StatsRange: CaseIterable, Identifiable {
     }
 
     var chartTitle: String {
-        "\(bucketUnitName)별 바른 자세"
+        "\(bucketUnitName)별 자세 시간"
+    }
+
+    var timelineTitle: String {
+        switch self {
+        case .today: "오늘 하루"
+        case .lastSevenDays, .lastThirtyDays: "날짜별 하루"
+        }
     }
 
     var reportBucketTitle: String {

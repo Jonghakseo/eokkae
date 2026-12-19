@@ -2,6 +2,8 @@ import Foundation
 
 public final class FileHistoryStore: PostureHistoryStore {
     private static let fileExtension = "jsonl"
+    /// Points the app at another history folder, e.g. sample data for checking the stats window.
+    public static let directoryOverrideKey = "EOKKAE_HISTORY_DIR"
 
     private let directory: URL
     private let calendar: Calendar
@@ -27,8 +29,11 @@ public final class FileHistoryStore: PostureHistoryStore {
         return support.appendingPathComponent("MantisShrimp", isDirectory: true)
     }
 
-    public static func defaultDirectory() -> URL {
-        rootDirectory.appendingPathComponent("history", isDirectory: true)
+    public static func defaultDirectory(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {
+        if let override = environment[directoryOverrideKey], !override.isEmpty {
+            return URL(fileURLWithPath: (override as NSString).expandingTildeInPath, isDirectory: true)
+        }
+        return rootDirectory.appendingPathComponent("history", isDirectory: true)
     }
 
     public func append(_ record: PostureMinuteRecord) throws {

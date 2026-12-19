@@ -10,5 +10,6 @@ let package = Package(
         .executableTarget(name: "MantisShrimp", dependencies: ["PostureCore", "ShrimpArt"]),
         .executableTarget(name: "ShrimpIconTool", dependencies: ["ShrimpArt"]),
         .testTarget(name: "PostureCoreTests", dependencies: ["PostureCore"]),
+        .testTarget(name: "MantisShrimpTests", dependencies: ["MantisShrimp", "PostureCore"]),
     ]
 )

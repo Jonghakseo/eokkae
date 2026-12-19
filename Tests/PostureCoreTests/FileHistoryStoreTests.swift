@@ -55,4 +55,11 @@ struct FileHistoryStoreTests {
         let store = makeStore()
         #expect(try store.records(in: DateInterval(start: Date(), duration: 60)).isEmpty)
     }
+
+    @Test func defaultDirectoryCanBeOverriddenFromTheEnvironment() {
+        let overridden = FileHistoryStore.defaultDirectory(environment: [FileHistoryStore.directoryOverrideKey: "/tmp/fake-history"])
+        #expect(overridden.path == "/tmp/fake-history")
+        #expect(FileHistoryStore.defaultDirectory(environment: [:]) == FileHistoryStore.rootDirectory.appendingPathComponent("history", isDirectory: true))
+        #expect(FileHistoryStore.defaultDirectory(environment: [FileHistoryStore.directoryOverrideKey: ""]) == FileHistoryStore.defaultDirectory(environment: [:]))
+    }
 }

@@ -7,6 +7,9 @@ struct AlertText: Equatable {
     let hint: String
     let pose: ShrimpShape.Pose
 
+    /// Shown for a moment after the user fixed their posture.
+    static let praise = AlertText(message: "잘하셨어요! 바른 자세예요 👍", hint: "이대로 유지해 볼까요?", pose: .tall)
+
     static func text(for alert: MonitorAlert) -> AlertText {
         switch alert {
         case .posture(let issues):

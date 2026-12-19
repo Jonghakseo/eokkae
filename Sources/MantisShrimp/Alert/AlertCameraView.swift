@@ -51,8 +51,8 @@ final class AlertCameraView: NSView {
         return true
     }
 
-    func render(_ analysis: FrameAnalysis, baseline: BodyLandmarks?) {
-        overlay.render(analysis, baseline: baseline, mirrored: previewLayer?.connection?.isVideoMirrored ?? true)
+    func render(_ analysis: FrameAnalysis, baseline: BodyLandmarks?, forceGood: Bool) {
+        overlay.render(analysis, baseline: baseline, mirrored: previewLayer?.connection?.isVideoMirrored ?? true, forceGood: forceGood)
     }
 
     func clear() {

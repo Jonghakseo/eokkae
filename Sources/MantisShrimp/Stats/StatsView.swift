@@ -7,7 +7,9 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: StatsLayout.sectionSpacing) {
             header
             if model.hasData {
-                StatsContentView(model: model)
+                ScrollView {
+                    StatsContentView(model: model)
+                }
             } else {
                 emptyState
             }

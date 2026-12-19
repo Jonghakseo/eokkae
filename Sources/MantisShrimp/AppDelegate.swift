@@ -2,7 +2,7 @@ import AppKit
 import PostureCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private static let alertPreviewDuration: TimeInterval = 20
+    private static let alertPreviewDuration: TimeInterval = 8
 
     private var monitor: PostureMonitor?
     private var statusBar: StatusBarController?

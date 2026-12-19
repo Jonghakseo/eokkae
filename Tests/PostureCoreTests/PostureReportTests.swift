@@ -36,12 +36,20 @@ struct PostureReportTests {
         #expect(report.hasData)
     }
 
+    @Test func absentOnlyTimeCountsAsData() {
+        let record = PostureMinuteRecord(minute: day.start, absentSeconds: 60)
+        let report = PostureReport(records: [record], component: .hour, interval: day, calendar: calendar)
+        #expect(report.hasData)
+        #expect(report.summary.absentSeconds == 60)
+        #expect(report.buckets[0].summary.absentSeconds == 60)
+    }
+
     @Test func totalsMergeAddsEveryField() {
-        let first = PostureTotals(monitoredSeconds: 10, goodSeconds: 5, unmeasuredSeconds: 1, issueSeconds: [.slouching: 3])
-        let second = PostureTotals(monitoredSeconds: 20, goodSeconds: 10, unmeasuredSeconds: 2, issueSeconds: [.slouching: 4, .leaningIn: 1])
+        let first = PostureTotals(monitoredSeconds: 10, goodSeconds: 5, unmeasuredSeconds: 1, absentSeconds: 4, issueSeconds: [.slouching: 3])
+        let second = PostureTotals(monitoredSeconds: 20, goodSeconds: 10, unmeasuredSeconds: 2, absentSeconds: 6, issueSeconds: [.slouching: 4, .leaningIn: 1])
 
         let merged = first.merged(with: second)
 
-        #expect(merged == PostureTotals(monitoredSeconds: 30, goodSeconds: 15, unmeasuredSeconds: 3, issueSeconds: [.slouching: 7, .leaningIn: 1]))
+        #expect(merged == PostureTotals(monitoredSeconds: 30, goodSeconds: 15, unmeasuredSeconds: 3, absentSeconds: 10, issueSeconds: [.slouching: 7, .leaningIn: 1]))
     }
 }

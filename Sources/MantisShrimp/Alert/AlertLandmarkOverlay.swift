@@ -12,7 +12,8 @@ final class AlertLandmarkOverlay: CALayer {
     private static let ghostPointRadius: CGFloat = 5
     private static let ghostDash: [NSNumber] = [5, 4]
     private static let ghostAlpha: CGFloat = 0.8
-    private static let currentColor = NSColor.systemRed.cgColor
+    private static let goodColor = PostureTint.good.color.cgColor
+    private static let issueColor = NSColor.systemRed.cgColor
     private static let outlineColor = NSColor.white.cgColor
 
     private let ghost = CAShapeLayer()
@@ -30,11 +31,11 @@ final class AlertLandmarkOverlay: CALayer {
         halo.lineWidth = Self.haloWidth
         halo.lineCap = .round
         halo.fillColor = nil
-        lines.strokeColor = Self.currentColor
+        lines.strokeColor = Self.issueColor
         lines.lineWidth = Self.lineWidth
         lines.lineCap = .round
         lines.fillColor = nil
-        points.fillColor = Self.currentColor
+        points.fillColor = Self.issueColor
         points.strokeColor = Self.outlineColor
         points.lineWidth = Self.pointOutlineWidth
         [ghost, halo, lines, points].forEach(addSublayer)
@@ -49,7 +50,9 @@ final class AlertLandmarkOverlay: CALayer {
     }
 
     /// `baseline` is the calibrated pose; it is slid onto the current shoulders before drawing.
-    func render(_ analysis: FrameAnalysis, baseline: BodyLandmarks?, mirrored: Bool) {
+    /// The pose is green when it is good right now, like the camera window's, and red otherwise;
+    /// `forceGood` keeps it green while the banner praises a fixed posture.
+    func render(_ analysis: FrameAnalysis, baseline: BodyLandmarks?, mirrored: Bool, forceGood: Bool = false) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -60,6 +63,9 @@ final class AlertLandmarkOverlay: CALayer {
         }
         let convert = AspectFitProjection(frameSize: analysis.frameSize, bounds: bounds, mirrored: mirrored).point
         ghost.path = baseline.map { Self.ghostPath($0.aligningShoulders(with: landmarks), convert: convert) }
+        let color = forceGood || analysis.instantIssues.isEmpty ? Self.goodColor : Self.issueColor
+        lines.strokeColor = color
+        points.fillColor = color
         let linesPath = LandmarkOverlay.linesPath(landmarks, convert: convert)
         halo.path = linesPath
         lines.path = linesPath

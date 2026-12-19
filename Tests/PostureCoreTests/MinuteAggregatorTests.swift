@@ -50,6 +50,21 @@ struct MinuteAggregatorTests {
         #expect(flushed?.monitoredSeconds == 0.5)
     }
 
+    @Test func absentTimeIsKeptApartFromUnmeasured() throws {
+        var aggregator = MinuteAggregator(calendar: calendar)
+        _ = aggregator.record(.absent, at: base)
+        _ = aggregator.record(.absent, at: base.addingTimeInterval(1))
+        _ = aggregator.record(.absent, at: base.addingTimeInterval(2))
+        _ = aggregator.record(.unmeasured, at: base.addingTimeInterval(2.5))
+        _ = aggregator.record(.measured([.slouching]), at: base.addingTimeInterval(3))
+        let flushed = aggregator.flush()
+        let record = try #require(flushed)
+        #expect(record.absentSeconds == 2)
+        #expect(record.unmeasuredSeconds == 0.5)
+        #expect(record.monitoredSeconds == 0.5)
+        #expect(record.goodSeconds == 0)
+    }
+
     @Test func gapsAreNotCounted() throws {
         var aggregator = MinuteAggregator(calendar: calendar)
         _ = aggregator.record(.measured([]), at: base)

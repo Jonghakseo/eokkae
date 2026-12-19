@@ -18,6 +18,7 @@ final class AlertBannerPanel {
     private static let titleFontSizeDelta: CGFloat = 3
     private static let hintAlpha: CGFloat = 0.85
     private static let maxMessageLines = 2
+    private static let fadeOutDuration: TimeInterval = 0.35
 
     var onClick: (() -> Void)?
 
@@ -26,9 +27,12 @@ final class AlertBannerPanel {
     private let hint = NSTextField(labelWithString: "")
     private let advice = NSTextField(wrappingLabelWithString: "")
     private let icon = NSImageView()
+    private let content = NSView()
     let camera = AlertCameraView(aspectRatio: defaultCameraAspectRatio)
     private var shownText: AlertText?
     private var showsCamera = false
+    private var tint = PostureTint.issue
+    private var fadeGeneration = 0
 
     init() {
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -37,10 +41,14 @@ final class AlertBannerPanel {
     }
 
     /// With `showsCamera` the live camera thumbnail takes the shrimp icon's place.
-    func show(_ text: AlertText, showsCamera: Bool) {
-        guard shownText != text || self.showsCamera != showsCamera || !panel.isVisible else { return }
+    /// `tint` colors the background: orange for an alert, green for praise.
+    func show(_ text: AlertText, showsCamera: Bool, tint: PostureTint = .issue) {
+        let isFading = cancelFade()
+        guard shownText != text || self.showsCamera != showsCamera || self.tint != tint || !panel.isVisible || isFading else { return }
         shownText = text
         self.showsCamera = showsCamera
+        self.tint = tint
+        content.layer?.backgroundColor = tint.color.cgColor
         message.stringValue = text.message
         hint.stringValue = text.hint
         icon.image = NSImage.shrimpGlyph(pose: text.pose, size: NSSize(width: Self.iconSize, height: Self.iconSize), color: .white)
@@ -68,7 +76,41 @@ final class AlertBannerPanel {
     }
 
     func hide() {
+        cancelFade()
         panel.orderOut(nil)
+    }
+
+    /// Fades the banner out. `completion` runs only if nothing showed the banner again meanwhile.
+    func fadeOut(completion: @escaping () -> Void) {
+        guard panel.isVisible else {
+            completion()
+            return
+        }
+        fadeGeneration += 1
+        let generation = fadeGeneration
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.fadeOutDuration
+            panel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, generation == self.fadeGeneration else { return }
+                self.panel.orderOut(nil)
+                self.panel.alphaValue = 1
+                completion()
+            }
+        }
+    }
+
+    /// Stops a running fade and makes the banner opaque again. Returns whether a fade was running.
+    @discardableResult
+    private func cancelFade() -> Bool {
+        let wasFading = panel.alphaValue < 1
+        fadeGeneration += 1
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            panel.animator().alphaValue = 1
+        }
+        return wasFading
     }
 
     private func configurePanel() {
@@ -84,9 +126,8 @@ final class AlertBannerPanel {
     private func configureSubviews() {
         configureIcon()
         configureMessage()
-        let content = NSView()
         content.wantsLayer = true
-        content.layer?.backgroundColor = PostureTint.issue.color.cgColor
+        content.layer?.backgroundColor = tint.color.cgColor
         content.layer?.cornerRadius = Self.cornerRadius
         content.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(clicked)))
 

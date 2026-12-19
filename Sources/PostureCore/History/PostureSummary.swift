@@ -6,6 +6,8 @@ public struct PostureSummary: Equatable {
     public var monitoredSeconds: Double { totals.monitoredSeconds }
     public var goodSeconds: Double { totals.goodSeconds }
     public var unmeasuredSeconds: Double { totals.unmeasuredSeconds }
+    public var absentSeconds: Double { totals.absentSeconds }
+    public var states: PostureStateDurations { totals.stateDurations }
     public var issueSeconds: [PostureIssue: Double] { totals.issueSeconds }
 
     public init(records: [PostureMinuteRecord]) {
@@ -13,7 +15,7 @@ public struct PostureSummary: Equatable {
     }
 
     public var trackedSeconds: Double {
-        monitoredSeconds + unmeasuredSeconds
+        monitoredSeconds + unmeasuredSeconds + absentSeconds
     }
 
     public var unmeasuredFraction: Double? {

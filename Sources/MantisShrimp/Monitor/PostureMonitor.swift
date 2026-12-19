@@ -208,7 +208,7 @@ final class PostureMonitor {
     }
 
     private func recordUnmeasured(phase: MonitorPhase) {
-        recorder.record(.unmeasured)
+        recorder.record(phase == .personNotVisible ? .absent : .unmeasured)
         publish(phase: phase)
     }
 

@@ -9,9 +9,10 @@ final class StatsViewModel {
     var range: StatsRange = .today
     var isConfirmingReset = false
     private(set) var report = PostureReport.empty
+    private(set) var timeline = PostureTimeline(records: [], in: DateInterval(), calendar: .current)
 
     @ObservationIgnored private let store: PostureHistoryStore
-    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored let calendar: Calendar
 
     init(store: PostureHistoryStore, calendar: Calendar = .current) {
         self.store = store
@@ -20,6 +21,16 @@ final class StatsViewModel {
 
     var hasData: Bool {
         report.hasData
+    }
+
+    /// Hourly charts cover the same hours as the timeline; daily charts cover the whole range.
+    var chartDomain: ClosedRange<Date> {
+        let interval = report.interval
+        guard range.bucketComponent == .hour else { return interval.start...interval.end }
+        let hours = timeline.visibleHours
+        let start = calendar.date(byAdding: .hour, value: hours.lowerBound, to: interval.start) ?? interval.start
+        let end = calendar.date(byAdding: .hour, value: hours.upperBound, to: interval.start) ?? interval.end
+        return start...end
     }
 
     func resetHistory() {
@@ -42,7 +53,9 @@ final class StatsViewModel {
 
     func load(now: Date = Date()) {
         let interval = range.interval(endingAt: now, calendar: calendar)
-        report = PostureReport(records: records(in: interval), component: range.bucketComponent, interval: interval, calendar: calendar)
+        let records = records(in: interval)
+        report = PostureReport(records: records, component: range.bucketComponent, interval: interval, calendar: calendar)
+        timeline = PostureTimeline(records: records, in: interval, calendar: calendar)
     }
 
     private func records(in interval: DateInterval) -> [PostureMinuteRecord] {
