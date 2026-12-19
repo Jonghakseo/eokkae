@@ -41,10 +41,6 @@ public struct MetricsCalibrator {
         landmarkSamples = []
     }
 
-    public mutating func add(_ metrics: PostureMetrics, at time: TimeInterval) -> PostureMetrics? {
-        add(metrics, landmarks: nil, at: time)?.metrics
-    }
-
     public mutating func add(_ metrics: PostureMetrics, landmarks: BodyLandmarks?, at time: TimeInterval) -> CalibrationResult? {
         guard let startedAt else { return nil }
         samples.append(metrics)

@@ -109,6 +109,5 @@ struct PostureSummaryUnmeasuredTests {
         #expect(summary.unmeasuredSeconds == 90)
         #expect(summary.trackedSeconds == 120)
         #expect(summary.goodFraction == 1)
-        #expect(summary.unmeasuredFraction == 0.75)
     }
 }

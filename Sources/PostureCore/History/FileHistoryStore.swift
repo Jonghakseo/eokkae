@@ -30,10 +30,20 @@ public final class FileHistoryStore: PostureHistoryStore {
     }
 
     public static func defaultDirectory(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {
-        if let override = environment[directoryOverrideKey], !override.isEmpty {
+        if let override = directoryOverride(in: environment) {
             return URL(fileURLWithPath: (override as NSString).expandingTildeInPath, isDirectory: true)
         }
         return rootDirectory.appendingPathComponent("history", isDirectory: true)
+    }
+
+    /// True when the app runs against another history folder, e.g. for a check that must not touch the user's data.
+    public static func hasDirectoryOverride(environment: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
+        directoryOverride(in: environment) != nil
+    }
+
+    private static func directoryOverride(in environment: [String: String]) -> String? {
+        guard let override = environment[directoryOverrideKey], !override.isEmpty else { return nil }
+        return override
     }
 
     public func append(_ record: PostureMinuteRecord) throws {

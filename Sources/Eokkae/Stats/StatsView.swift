@@ -16,6 +16,7 @@ struct StatsView: View {
         }
         .padding(StatsLayout.windowPadding)
         .frame(minWidth: StatsLayout.minimumWidth, maxWidth: .infinity, minHeight: StatsLayout.minimumHeight, maxHeight: .infinity, alignment: .topLeading)
+        .environment(\.locale, .korean)
         .onChange(of: model.range) { model.load() }
         .confirmationDialog("자세 기록을 모두 삭제할까요?", isPresented: $model.isConfirmingReset) {
             Button("기록 삭제", role: .destructive) { model.resetHistory() }

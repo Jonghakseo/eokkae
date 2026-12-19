@@ -31,4 +31,24 @@ struct PostureReportTextTests {
         #expect(text.contains("| 바른 자세(분) | 안 좋은 자세(분) | 부재중(분) | 측정 못 함(분) |"))
         #expect(text.contains("| 1.5 | 0.5 | 1.5 | 0.2 | 75% | 구부정함 (머리 처짐) 0.5 |"))
     }
+
+    @Test func datesAreKoreanWhateverTheCalendarLocale() throws {
+        var english = calendar
+        english.locale = Locale(identifier: "en_US")
+        let day = try #require(english.dateInterval(of: .day, for: Date(timeIntervalSince1970: 1_794_564_000)))
+        let report = PostureReport(records: [PostureMinuteRecord(minute: day.start, monitoredSeconds: 60, goodSeconds: 60)], component: .hour, interval: day, calendar: english)
+
+        let text = PostureReportText.markdown(.init(range: .today, report: report, generatedAt: day.start, calendar: english, appVersion: "test"))
+
+        #expect(text.contains("기간: 2026년 11월"))
+    }
+
+    @Test func absentTimeIsDescribedAsAwayOrShouldersOutOfView() throws {
+        let day = try #require(calendar.dateInterval(of: .day, for: Date(timeIntervalSince1970: 1_794_564_000)))
+        let report = PostureReport(records: [], component: .hour, interval: day, calendar: calendar)
+
+        let text = PostureReportText.markdown(.init(range: .today, report: report, generatedAt: day.start, calendar: calendar, appVersion: "test"))
+
+        #expect(text.contains("자리를 비웠거나 어깨가 화면에 안 보인 시간"))
+    }
 }

@@ -13,7 +13,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let pauseItem = NSMenuItem()
     private let launchAtLoginItem = NSMenuItem()
     private lazy var sensitivityMenu = OptionSubmenu<Sensitivity>(
-        title: "자세 기준",
+        title: "판정 기준",
         optionTitle: { $0.title },
         onSelect: { [weak self] sensitivity in
             guard let self else { return }

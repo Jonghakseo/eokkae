@@ -92,6 +92,6 @@ struct PostureTimelineView: View {
     private func dayLabel(_ position: Double?) -> String {
         guard let position, rows.indices.contains(Int(position)) else { return "" }
         let day = rows[Int(position)].start
-        return day.formatted(Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone).month(.defaultDigits).day().weekday(.abbreviated))
+        return day.formatted(Date.FormatStyle(locale: .korean, calendar: calendar, timeZone: calendar.timeZone).month(.defaultDigits).day().weekday(.abbreviated))
     }
 }

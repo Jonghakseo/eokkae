@@ -35,7 +35,10 @@ struct SummaryTilesView: View {
     }
 
     private var footnote: String {
-        var parts = ["비율은 바른 자세·안 좋은 자세·부재중을 더한 시간 기준이에요."]
+        var parts = [
+            "부재중은 자리를 비웠거나 어깨가 화면에 안 보인 시간이에요.",
+            "비율은 바른 자세·안 좋은 자세·부재중을 더한 시간 기준이에요.",
+        ]
         if states.unmeasuredSeconds > 0 {
             parts.append("측정 못 함(보정 중 등) \(DurationText.format(states.unmeasuredSeconds))은 빼고 계산했어요.")
         }

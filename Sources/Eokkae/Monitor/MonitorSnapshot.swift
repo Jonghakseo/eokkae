@@ -2,6 +2,9 @@ import PostureCore
 
 enum MonitorPhase: Equatable {
     case paused
+    /// The camera permission prompt is up and has not been answered yet.
+    case awaitingCameraPermission
+    case cameraPermissionDenied
     case cameraUnavailable
     case personNotVisible
     case awaitingCalibration

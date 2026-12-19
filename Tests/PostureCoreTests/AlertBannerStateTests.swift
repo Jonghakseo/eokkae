@@ -72,4 +72,33 @@ struct AlertBannerStateTests {
         var state = AlertBannerState()
         #expect(state.update(alert: nil, postureIsGood: true) == .hidden)
     }
+
+    @Test func anAlertClearedByASettingsChangeIsNotPraised() {
+        var state = alerting()
+        state.judgementReset()
+        #expect(state.update(alert: Self.posture, postureIsGood: false) == .alert(Self.posture))
+        #expect(state.update(alert: nil, postureIsGood: true) == .hidden)
+    }
+
+    @Test func aLaterFixAfterASettingsChangeIsPraisedAgain() {
+        var state = alerting()
+        state.judgementReset()
+        state.update(alert: nil, postureIsGood: true)
+        state.update(alert: Self.posture, postureIsGood: false)
+        #expect(state.update(alert: nil, postureIsGood: true) == .praise)
+    }
+
+    @Test func aSettingsChangeWithoutAnAlertChangesNothing() {
+        var state = AlertBannerState()
+        state.judgementReset()
+        state.update(alert: Self.posture, postureIsGood: false)
+        #expect(state.update(alert: nil, postureIsGood: true) == .praise)
+    }
+
+    @Test func aSettingsChangeLeavesAShowingPraiseAlone() {
+        var state = alerting()
+        state.update(alert: nil, postureIsGood: true)
+        state.judgementReset()
+        #expect(state.update(alert: nil, postureIsGood: true) == .praise)
+    }
 }

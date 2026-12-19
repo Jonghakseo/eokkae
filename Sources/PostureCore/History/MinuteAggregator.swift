@@ -1,7 +1,9 @@
 import Foundation
 
 public struct MinuteAggregator {
-    public static let maxGap: TimeInterval = 2
+    /// Longest stretch one sample may stand for. Twice the slowest analysis interval, so timing jitter on
+    /// idle frames is still counted in full while a real stall (sleep, a frozen camera) is cut short.
+    public static let maxGap: TimeInterval = CameraProfile.idle.analysisInterval * 2
 
     private let calendar: Calendar
     private var current: PostureMinuteRecord?

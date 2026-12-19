@@ -16,6 +16,8 @@ enum LegacyDataMigration {
     private static let historyFolderName = "history"
 
     static func run(settingsStore: SettingsStore) {
+        // A run pointed at another history folder is a check: it must leave the user's data where it is.
+        guard !FileHistoryStore.hasDirectoryOverride() else { return }
         for app in legacyApps {
             if let legacyDefaults = UserDefaults(suiteName: app.bundleID) {
                 settingsStore.importIfEmpty(from: legacyDefaults)

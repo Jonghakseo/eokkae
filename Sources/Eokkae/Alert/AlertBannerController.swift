@@ -33,13 +33,14 @@ final class AlertBannerController {
             self?.snapshot = snapshot
             self?.update()
         }
+        monitor.observeJudgementReset { [weak self] in self?.state.judgementReset() }
     }
 
     /// Shows the turtle neck banner whatever the posture is, then praises it as if it had been fixed, silently.
     func showPreview(for duration: TimeInterval) {
         preview = .alert
         previewTimer?.invalidate()
-        previewTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
+        previewTimer = Timer.scheduledInCommonModes(withTimeInterval: duration, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.praisePreview() }
         }
         update()
@@ -90,7 +91,7 @@ final class AlertBannerController {
             SoundAlertController.play(Self.praiseSound)
         }
         praiseTimer?.invalidate()
-        praiseTimer = Timer.scheduledTimer(withTimeInterval: Self.praiseDuration, repeats: false) { [weak self] _ in
+        praiseTimer = Timer.scheduledInCommonModes(withTimeInterval: Self.praiseDuration, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.finishPraise() }
         }
     }

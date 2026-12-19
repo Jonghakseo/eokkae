@@ -62,4 +62,10 @@ struct FileHistoryStoreTests {
         #expect(FileHistoryStore.defaultDirectory(environment: [:]) == FileHistoryStore.rootDirectory.appendingPathComponent("history", isDirectory: true))
         #expect(FileHistoryStore.defaultDirectory(environment: [FileHistoryStore.directoryOverrideKey: ""]) == FileHistoryStore.defaultDirectory(environment: [:]))
     }
+
+    @Test func overrideIsDetectedOnlyWhenSet() {
+        #expect(FileHistoryStore.hasDirectoryOverride(environment: [FileHistoryStore.directoryOverrideKey: "/tmp/fake-history"]))
+        #expect(!FileHistoryStore.hasDirectoryOverride(environment: [:]))
+        #expect(!FileHistoryStore.hasDirectoryOverride(environment: [FileHistoryStore.directoryOverrideKey: ""]))
+    }
 }

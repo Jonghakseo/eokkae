@@ -18,11 +18,6 @@ public struct PostureSummary: Equatable {
         monitoredSeconds + unmeasuredSeconds + absentSeconds
     }
 
-    public var unmeasuredFraction: Double? {
-        guard trackedSeconds > 0 else { return nil }
-        return unmeasuredSeconds / trackedSeconds
-    }
-
     public var goodFraction: Double? {
         guard monitoredSeconds > 0 else { return nil }
         return goodSeconds / monitoredSeconds

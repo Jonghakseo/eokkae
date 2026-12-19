@@ -7,22 +7,32 @@ public enum AlertBannerDisplay: Equatable {
 
 /// Decides when a cleared posture alert earns praise instead of just disappearing.
 /// Praise only follows a posture alert that cleared because the posture is good again;
-/// a click, the person leaving, a pause, calibration, or a cleared sitting alert hide the banner at once.
+/// a click, the person leaving, a pause, calibration, a settings change, or a cleared sitting alert hide the banner at once.
 public struct AlertBannerState {
     public private(set) var display = AlertBannerDisplay.hidden
+    /// Set when a settings change reset the judgement under a showing posture alert: that alert clears
+    /// because the rules changed, not because the user sat up.
+    private var clearsWithoutPraise = false
 
     public init() {}
 
     /// `postureIsGood` is true only while posture is being measured and no issue lasts.
     @discardableResult
     public mutating func update(alert: MonitorAlert?, postureIsGood: Bool) -> AlertBannerDisplay {
-        display = Self.next(after: display, alert: alert, postureIsGood: postureIsGood)
+        display = Self.next(after: display, alert: alert, postureIsGood: postureIsGood && !clearsWithoutPraise)
+        if case .alert = display {} else { clearsWithoutPraise = false }
         return display
+    }
+
+    /// The posture rules or the camera view changed; the alert showing now hides without praise when it clears.
+    public mutating func judgementReset() {
+        if case .alert(.posture) = display { clearsWithoutPraise = true }
     }
 
     /// The user clicked the banner away; whatever clears next is not praised.
     public mutating func dismiss() {
         display = .hidden
+        clearsWithoutPraise = false
     }
 
     /// The praise has been shown long enough.

@@ -74,4 +74,28 @@ struct MinuteAggregatorTests {
         let flushed = aggregator.flush()
         #expect(flushed?.monitoredSeconds == MinuteAggregator.maxGap)
     }
+
+    @Test func maxGapCoversJitterOnTheSlowestAnalysisInterval() {
+        #expect(MinuteAggregator.maxGap == CameraProfile.idle.analysisInterval * 2)
+    }
+
+    @Test func jitteredIdleSamplesAreCountedInFull() throws {
+        var aggregator = MinuteAggregator(calendar: calendar)
+        _ = aggregator.record(.absent, at: base)
+        _ = aggregator.record(.absent, at: base.addingTimeInterval(3))
+        _ = aggregator.record(.absent, at: base.addingTimeInterval(5))
+        let flushed = aggregator.flush()
+        let record = try #require(flushed)
+        #expect(record.absentSeconds == 5)
+    }
+
+    @Test func longStallsAreStillCut() throws {
+        var aggregator = MinuteAggregator(calendar: calendar)
+        _ = aggregator.record(.measured([]), at: base)
+        _ = aggregator.record(.measured([]), at: base.addingTimeInterval(10))
+        let flushed = aggregator.flush()
+        let record = try #require(flushed)
+        #expect(record.monitoredSeconds == MinuteAggregator.maxGap)
+        #expect(record.monitoredSeconds < 10)
+    }
 }

@@ -2,22 +2,46 @@ import Testing
 @testable import PostureCore
 
 struct CameraModeTests {
-    @Test func previewWinsOverEverything() {
-        #expect(CameraMode.resolve(isPreviewing: true, isLowPower: true, absentFor: 600) == .preview)
+    private func resolve(window: Bool = false, banner: Bool = false, lowPower: Bool = false, absentFor: Double? = nil) -> CameraMode {
+        CameraMode.resolve(isCameraWindowOpen: window, isBannerShowing: banner, isLowPower: lowPower, absentFor: absentFor)
+    }
+
+    @Test func cameraWindowWinsOverEverything() {
+        #expect(resolve(window: true, banner: true, lowPower: true, absentFor: 600) == .preview)
+        #expect(resolve(window: true) == .preview)
+    }
+
+    @Test func bannerWinsOverAbsence() {
+        #expect(resolve(banner: true, absentFor: 600) == .bannerPreview(lowPower: false))
+    }
+
+    @Test func bannerSlowsDownInLowPowerMode() {
+        #expect(resolve(banner: true, lowPower: true) == .bannerPreview(lowPower: true))
+        #expect(resolve(banner: true, lowPower: true, absentFor: 600) == .bannerPreview(lowPower: true))
+    }
+
+    @Test func bannerAnalysesLessOftenThanTheCameraWindow() {
+        let window = CameraMode.preview.profile
+        let banner = CameraMode.bannerPreview(lowPower: false).profile
+        let bannerLowPower = CameraMode.bannerPreview(lowPower: true).profile
+        #expect(banner.analysisInterval == 0.5)
+        #expect(bannerLowPower.analysisInterval == 1.0)
+        #expect(banner.analysisInterval > window.analysisInterval)
+        #expect(banner.frameRate < window.frameRate)
+        #expect(bannerLowPower.frameRate < banner.frameRate)
     }
 
     @Test func presentUserOnFullPowerIsActive() {
-        #expect(CameraMode.resolve(isPreviewing: false, isLowPower: false, absentFor: nil) == .active)
-        #expect(CameraMode.resolve(isPreviewing: false, isLowPower: false, absentFor: 59) == .active)
+        #expect(resolve() == .active)
+        #expect(resolve(absentFor: 59) == .active)
     }
 
     @Test func longAbsenceIsIdle() {
-        let absence = MonitorTiming.Camera.idleAfter
-        #expect(CameraMode.resolve(isPreviewing: false, isLowPower: false, absentFor: absence) == .idle)
+        #expect(resolve(absentFor: MonitorTiming.Camera.idleAfter) == .idle)
     }
 
     @Test func lowPowerIsIdle() {
-        #expect(CameraMode.resolve(isPreviewing: false, isLowPower: true, absentFor: nil) == .idle)
+        #expect(resolve(lowPower: true) == .idle)
     }
 
     @Test func profilesSlowDownWhenIdle() {

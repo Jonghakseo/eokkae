@@ -27,6 +27,11 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         self.framing = framing
     }
 
+    /// True until the user has answered the camera permission prompt.
+    static var isAwaitingPermission: Bool {
+        AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined
+    }
+
     func start() async throws {
         Self.disableCenterStage()
         guard await Self.requestAccess() else { throw CameraError.accessDenied }
@@ -100,6 +105,13 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         guard device == nil else { return }
         guard let camera = AVCaptureDevice.default(for: .video) else { throw CameraError.noCamera }
 
+        try addInputAndOutput(for: camera)
+        device = camera
+        // A layer made before the session had an input had no connection to mirror; it has one now.
+        Self.applyMirroring(to: previewLayer)
+    }
+
+    private func addInputAndOutput(for camera: AVCaptureDevice) throws {
         session.beginConfiguration()
         defer { session.commitConfiguration() }
 
@@ -113,16 +125,20 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         }
         session.addInput(input)
         session.addOutput(output)
-        _ = previewLayer
-        device = camera
     }
 
     private func makePreviewLayer() -> AVCaptureVideoPreviewLayer {
         let layer = AVCaptureVideoPreviewLayer(session: session)
         layer.videoGravity = .resizeAspect
-        layer.connection?.automaticallyAdjustsVideoMirroring = false
-        layer.connection?.isVideoMirrored = true
+        Self.applyMirroring(to: layer)
         return layer
+    }
+
+    /// Shows the user as in a mirror. Does nothing while the layer has no connection, i.e. before the camera is set up.
+    private static func applyMirroring(to layer: AVCaptureVideoPreviewLayer) {
+        guard let connection = layer.connection, connection.isVideoMirroringSupported else { return }
+        connection.automaticallyAdjustsVideoMirroring = false
+        connection.isVideoMirrored = true
     }
 
     private func applyFormat() {

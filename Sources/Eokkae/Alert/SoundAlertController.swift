@@ -26,7 +26,7 @@ final class SoundAlertController {
         update()
         if isActive, timer == nil {
             // Snapshots only arrive on change, so a steady alert needs a clock to repeat the sound.
-            timer = Timer.scheduledTimer(withTimeInterval: Self.tick, repeats: true) { [weak self] _ in
+            timer = Timer.scheduledInCommonModes(withTimeInterval: Self.tick, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.update() }
             }
         } else if !isActive {

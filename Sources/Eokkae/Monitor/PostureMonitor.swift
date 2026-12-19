@@ -19,6 +19,8 @@ final class PostureMonitor {
     private(set) var isRunning = false
 
     private var observers: [(MonitorSnapshot) -> Void] = []
+    private var judgementResetObservers: [() -> Void] = []
+    private var startTask: Task<Void, Never>?
     private var frameAnalysisHandlers: [PreviewClient: (FrameAnalysis) -> Void] = [:]
     private let settingsStore: SettingsStore
     private let recorder: PostureRecorder
@@ -58,20 +60,41 @@ final class PostureMonitor {
         observer(snapshot)
     }
 
+    /// Called when a settings change resets the posture judgement, before the next snapshot.
+    func observeJudgementReset(_ observer: @escaping () -> Void) {
+        judgementResetObservers.append(observer)
+    }
+
+    /// Starting twice at once (e.g. Calibrate while the camera permission prompt is up) is ignored.
     func start() {
-        Task {
+        guard !isRunning, startTask == nil else { return }
+        if CameraFrameSource.isAwaitingPermission {
+            publish(phase: .awaitingCameraPermission)
+        }
+        startTask = Task {
             do {
                 try await camera.start()
+                guard !Task.isCancelled else {
+                    camera.stop()
+                    return
+                }
                 isRunning = true
                 suspendedWhileRunning = false
                 publish(phase: .personNotVisible)
+            } catch CameraFrameSource.CameraError.accessDenied {
+                guard !Task.isCancelled else { return }
+                publish(phase: .cameraPermissionDenied)
             } catch {
+                guard !Task.isCancelled else { return }
                 publish(phase: .cameraUnavailable)
             }
+            startTask = nil
         }
     }
 
     func pause() {
+        startTask?.cancel()
+        startTask = nil
         camera.stop()
         isRunning = false
         calibrator.cancel()
@@ -102,7 +125,7 @@ final class PostureMonitor {
 
     func setSensitivity(_ sensitivity: Sensitivity) {
         settings.sensitivity = sensitivity
-        sustained.reset()
+        resetJudgement()
     }
 
     func setAlertDelay(_ delay: AlertDelay) {
@@ -119,7 +142,7 @@ final class PostureMonitor {
     func setCameraFraming(_ framing: CameraFraming) {
         guard framing != settings.cameraFraming else { return }
         settings.cameraFraming = framing
-        sustained.reset()
+        resetJudgement()
         camera.setFraming(framing)
         publish(phase: snapshot.phase)
     }
@@ -157,6 +180,11 @@ final class PostureMonitor {
         guard let alert = snapshot.alert else { return }
         alerts.snooze(alert, at: now)
         snapshot.alert = nil
+    }
+
+    private func resetJudgement() {
+        sustained.reset()
+        judgementResetObservers.forEach { $0() }
     }
 
     private var now: TimeInterval {
@@ -227,7 +255,8 @@ final class PostureMonitor {
 
     private func updateCameraMode(at time: TimeInterval) {
         cameraMode = CameraMode.resolve(
-            isPreviewing: !previewClients.isEmpty,
+            isCameraWindowOpen: previewClients.contains(.cameraWindow),
+            isBannerShowing: previewClients.contains(.alertBanner),
             isLowPower: isLowPower,
             absentFor: presence.state.absence(at: time)
         )

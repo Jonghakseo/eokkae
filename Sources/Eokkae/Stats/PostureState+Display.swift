@@ -17,7 +17,15 @@ extension PostureState {
         case .good: Color(nsColor: PostureTint.good.color)
         case .poor: Color(nsColor: PostureTint.issue.color)
         case .absent: Color(nsColor: .systemGray)
-        case .unmeasured: Color(nsColor: .tertiaryLabelColor)
+        case .unmeasured: Color(nsColor: Self.unmeasuredColor)
         }
+    }
+
+    /// A blue-violet grey, so "not measured" stands apart from the neutral grey of "away" in light and dark mode.
+    private static let unmeasuredColor = NSColor(name: nil) { appearance in
+        let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        return isDark
+            ? NSColor(srgbRed: 0.42, green: 0.45, blue: 0.68, alpha: 1)
+            : NSColor(srgbRed: 0.67, green: 0.70, blue: 0.90, alpha: 1)
     }
 }

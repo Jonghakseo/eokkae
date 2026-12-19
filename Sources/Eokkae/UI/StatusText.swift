@@ -6,18 +6,28 @@ enum StatusText {
         if snapshot.sittingMinutes > 0 {
             parts.append("앉은 지 \(snapshot.sittingMinutes)분")
         }
-        if !snapshot.isCalibrated, snapshot.phase != .awaitingCalibration {
+        if !snapshot.isCalibrated, showsCalibrationState(snapshot.phase) {
             parts.append("보정 안 됨")
         }
         return parts.joined(separator: " · ")
     }
 
+    /// The calibration prompt already says it, and the denied-permission hint needs the whole line.
+    private static func showsCalibrationState(_ phase: MonitorPhase) -> Bool {
+        switch phase {
+        case .awaitingCalibration, .cameraPermissionDenied: false
+        default: true
+        }
+    }
+
     private static func phrase(for phase: MonitorPhase) -> String {
         switch phase {
         case .paused: "일시정지됨"
+        case .awaitingCameraPermission: "카메라 권한을 기다리는 중이에요"
+        case .cameraPermissionDenied: "카메라 권한이 필요해요 · 개인정보 보호 및 보안 > 카메라"
         case .cameraUnavailable: "카메라를 쓸 수 없어요"
         case .personNotVisible: "어깨가 화면에 안 보여요"
-        case .awaitingCalibration: "시작하려면 바른 자세로 앉아 보정을 눌러 주세요"
+        case .awaitingCalibration: "보정을 눌러 시작하세요"
         case .calibrating: "보정 중… 바른 자세를 유지해 주세요"
         case .posture(_, let instant): instant.isEmpty ? "바른 자세" : instant.joinedTitles
         }
