@@ -11,7 +11,7 @@ enum PostureReportText {
     }
 
     private static let minutesFormat = "%.1f"
-    private static let noValueText = "n/a"
+    private static let noValueText = "없음"
     private static let issueSeparator = "; "
 
     private static func dayFormat(_ calendar: Calendar) -> Date.FormatStyle {
@@ -35,35 +35,35 @@ enum PostureReportText {
         let calendar = input.calendar
         let interval = input.report.interval
         return """
-        # Posture report (\(input.range.title))
+        # 자세 리포트 (\(input.range.title))
 
-        Generated \(input.generatedAt.formatted(hourFormat(calendar))) by MantisShrimp (\(input.appVersion)), a macOS app that reads posture from the webcam with Apple Vision.
-        Range: \(interval.start.formatted(dayFormat(calendar))) to \(interval.end.addingTimeInterval(-1).formatted(dayFormat(calendar))).
+        생성: \(input.generatedAt.formatted(hourFormat(calendar))), MantisShrimp (\(input.appVersion)). 웹캠 영상에서 Apple Vision으로 자세를 읽는 macOS 앱이에요.
+        기간: \(interval.start.formatted(dayFormat(calendar))) ~ \(interval.end.addingTimeInterval(-1).formatted(dayFormat(calendar)))
 
-        How to read this: "monitored" is time the app could see the shoulders. "good" is monitored time with no issue. "not measured" is time the app ran but could not read posture (nobody in frame or calibrating). An issue counts only after it persisted for \(Int(MonitorTiming.Detection.onsetDelay)) seconds. Several issues can overlap, so issue times may add up to more than the monitored time. Left and right refer to the person's own body. Durations are in minutes.
+        읽는 법: "측정 시간"은 앱이 어깨를 볼 수 있었던 시간이에요. "바른 자세"는 측정 시간 중 문제 자세가 없었던 시간이에요. "측정 못 함"은 앱이 실행 중이었지만 자세를 읽지 못한 시간이에요(화면에 사람이 없거나 보정 중). 문제 자세는 \(Int(MonitorTiming.Detection.onsetDelay))초 이상 이어져야 집계돼요. 여러 문제 자세가 겹칠 수 있어서 문제 자세 시간의 합이 측정 시간보다 길 수 있어요. 왼쪽·오른쪽은 사용자 본인 몸 기준이에요. 시간 단위는 분이에요.
         """
     }
 
     private static func totals(_ summary: PostureSummary) -> String {
         """
-        ## Totals
+        ## 합계
 
-        - Monitored: \(minutes(summary.monitoredSeconds)) min
-        - Good posture: \(minutes(summary.goodSeconds)) min (\(percent(summary.goodFraction)))
-        - Not measured: \(minutes(summary.unmeasuredSeconds)) min
+        - 측정 시간: \(minutes(summary.monitoredSeconds))분
+        - 바른 자세: \(minutes(summary.goodSeconds))분 (\(percent(summary.goodFraction)))
+        - 측정 못 함: \(minutes(summary.unmeasuredSeconds))분
         """
     }
 
     private static func issueTable(_ summary: PostureSummary) -> String {
-        let title = "## Time per issue"
-        guard !summary.rankedIssues.isEmpty else { return "\(title)\n\nNo issues recorded." }
+        let title = "## 문제 자세별 시간"
+        guard !summary.rankedIssues.isEmpty else { return "\(title)\n\n기록된 문제 자세가 없어요." }
         let rows = summary.rankedIssues.map { issue in
             let seconds = summary.seconds(for: issue)
             let share = summary.monitoredSeconds > 0 ? seconds / summary.monitoredSeconds : nil
             return [issue.title, minutes(seconds), percent(share)]
         }
         let table = MarkdownTable(
-            columns: [.init("Issue"), .init("Minutes", alignment: .trailing), .init("Share of monitored", alignment: .trailing)],
+            columns: [.init("문제 자세"), .init("분", alignment: .trailing), .init("측정 시간 대비 비율", alignment: .trailing)],
             rows: rows
         )
         return "\(title)\n\n\(table.text)"
@@ -78,11 +78,11 @@ enum PostureReportText {
         }
         let table = MarkdownTable(
             columns: [
-                .init("Start"),
-                .init("Monitored min", alignment: .trailing),
-                .init("Good", alignment: .trailing),
-                .init("Not measured min", alignment: .trailing),
-                .init("Issues (minutes)"),
+                .init("시작"),
+                .init("측정 시간(분)", alignment: .trailing),
+                .init("바른 자세", alignment: .trailing),
+                .init("측정 못 함(분)", alignment: .trailing),
+                .init("문제 자세(분)"),
             ],
             rows: rows
         )

@@ -10,14 +10,14 @@ struct AlertText: Equatable {
     static func text(for alert: MonitorAlert) -> AlertText {
         switch alert {
         case .posture(let issues):
-            AlertText(message: "Fix your posture: " + issues.joinedTitles.lowercasedFirst(), hint: hint(snooze: MonitorTiming.Alert.snooze), pose: .curled)
+            AlertText(message: "자세를 바로 해 주세요: " + issues.joinedTitles.lowercasedFirst(), hint: hint(snooze: MonitorTiming.Alert.snooze), pose: .curled)
         case .sittingTooLong(let minutes):
-            AlertText(message: "Time to stand up, you have been sitting for \(minutes) minutes", hint: hint(snooze: MonitorTiming.Sitting.snooze), pose: .tall)
+            AlertText(message: "\(minutes)분째 앉아 있어요. 일어나서 움직여 주세요", hint: hint(snooze: MonitorTiming.Sitting.snooze), pose: .tall)
         }
     }
 
     private static func hint(snooze: TimeInterval) -> String {
-        "Click to snooze for \(Int(snooze / TimeInterval.secondsPerMinute)) minutes"
+        "클릭하면 \(Int(snooze / TimeInterval.secondsPerMinute))분간 알림을 끕니다"
     }
 }
 

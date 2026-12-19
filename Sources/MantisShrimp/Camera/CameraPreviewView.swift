@@ -6,8 +6,8 @@ final class CameraPreviewView: NSView {
     private static let readoutHeight = CameraWindowSizing.readoutHeight
     private static let readoutInset: CGFloat = 14
     private static let buttonMargin: CGFloat = 12
-    private static let calibrateTitle = "Calibrate"
-    private static let calibratingTitle = "Calibrating…"
+    private static let calibrateTitle = "보정"
+    private static let calibratingTitle = "보정 중…"
 
     var onCalibrate: (() -> Void)?
 

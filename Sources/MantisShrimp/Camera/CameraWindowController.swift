@@ -3,7 +3,7 @@ import PostureCore
 
 @MainActor
 final class CameraWindowController: NSObject, NSWindowDelegate {
-    private static let title = "Camera"
+    private static let title = "카메라"
     private static let styleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
 
     private let monitor: PostureMonitor

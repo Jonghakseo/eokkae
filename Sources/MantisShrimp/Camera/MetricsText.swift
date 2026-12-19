@@ -14,19 +14,19 @@ enum MetricsText {
         guard let deviations = analysis.deviations else { return [] }
         let limits = analysis.thresholds
         return [
-            percentRow("Shoulders", deviations.shoulderTilt, limit: limits.shoulderTilt, symmetric: true),
-            percentRow("Head tilt", deviations.headTilt, limit: limits.headTilt, symmetric: true),
-            percentRow("Head drop", deviations.headDrop, limit: limits.headDrop, symmetric: false),
-            ratioRow("Lean", deviations.leanRatio, limit: limits.leanInRatio),
-            ratioRow("Head closer", deviations.headScaleRatio, limit: limits.headScaleRatio),
-            percentRow("Ear lift", deviations.earLiftRise, limit: limits.earLift, symmetric: false),
+            percentRow("어깨", deviations.shoulderTilt, limit: limits.shoulderTilt, symmetric: true),
+            percentRow("고개 기울기", deviations.headTilt, limit: limits.headTilt, symmetric: true),
+            percentRow("머리 처짐", deviations.headDrop, limit: limits.headDrop, symmetric: false),
+            ratioRow("앞으로 기울기", deviations.leanRatio, limit: limits.leanInRatio),
+            ratioRow("머리 가까움", deviations.headScaleRatio, limit: limits.headScaleRatio),
+            percentRow("귀 올라감", deviations.earLiftRise, limit: limits.earLift, symmetric: false),
         ]
     }
 
     static func issuesLine(for analysis: FrameAnalysis) -> String {
-        guard analysis.deviations != nil else { return "Shoulders not in view" }
-        guard !analysis.instantIssues.isEmpty else { return "Right now: good posture" }
-        return "Right now: " + analysis.instantIssues.joinedTitles
+        guard analysis.deviations != nil else { return "어깨가 화면에 안 보여요" }
+        guard !analysis.instantIssues.isEmpty else { return "지금: 바른 자세" }
+        return "지금: " + analysis.instantIssues.joinedTitles
     }
 
     private static func percentRow(_ name: String, _ value: Double?, limit: Double, symmetric: Bool) -> MetricRow {

@@ -14,8 +14,8 @@ struct GoodPostureChartView: View {
     var body: some View {
         Chart(monitoredBuckets, id: \.start) { bucket in
             BarMark(
-                x: .value("Time", bucket.start, unit: component),
-                y: .value("Good posture", goodPercent(of: bucket))
+                x: .value("시간", bucket.start, unit: component),
+                y: .value("바른 자세", goodPercent(of: bucket))
             )
             .foregroundStyle(Color.accentColor)
         }

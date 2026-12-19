@@ -5,11 +5,11 @@ final class CalibrationGuideView: NSVisualEffectView {
     private static let padding: CGFloat = 12
     private static let cornerRadius: CGFloat = 10
     private static let text = """
-    Set your good posture first
-    1. Put the camera where it will stay. Any angle works.
-    2. Sit the way you want to sit, shoulders in view.
-    3. Click Calibrate and hold still for 5 seconds.
-    Recalibrate whenever you move the camera.
+    먼저 바른 자세를 기준 자세로 저장하세요
+    1. 카메라를 계속 둘 자리에 놓으세요. 각도는 상관없어요.
+    2. 원하는 자세로 앉고, 어깨가 화면에 보이게 하세요.
+    3. 보정을 누르고 5초간 가만히 있으세요.
+    카메라를 옮기면 다시 보정해 주세요.
     """
 
     private let label = NSTextField(wrappingLabelWithString: CalibrationGuideView.text)

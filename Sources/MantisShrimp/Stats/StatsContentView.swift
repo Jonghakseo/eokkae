@@ -9,7 +9,7 @@ struct StatsContentView: View {
             StatsSection(title: model.range.chartTitle) {
                 GoodPostureChartView(report: model.report, component: model.range.bucketComponent)
             }
-            StatsSection(title: "Time per issue") {
+            StatsSection(title: "문제 자세별 시간") {
                 IssueBreakdownView(summary: model.report.summary)
             }
         }

@@ -23,7 +23,7 @@ public enum AlertSound: String, CaseIterable, Codable {
     }
 
     public var title: String {
-        self == .off ? "Off" : rawValue
+        self == .off ? "끄기" : rawValue
     }
 }
 

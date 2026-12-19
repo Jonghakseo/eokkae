@@ -13,8 +13,8 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private let pauseItem = NSMenuItem()
     private let launchAtLoginItem = NSMenuItem()
     private lazy var sensitivityMenu = OptionSubmenu<Sensitivity>(
-        title: "Sensitivity",
-        optionTitle: { $0.rawValue.capitalized },
+        title: "민감도",
+        optionTitle: { $0.title },
         onSelect: { [weak self] sensitivity in
             guard let self else { return }
             monitor.setSensitivity(sensitivity)
@@ -22,13 +22,13 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }
     )
     private lazy var alertDelayMenu = OptionSubmenu<AlertDelay>(
-        title: "Alert after",
+        title: "알림까지",
         optionTitle: { $0.title },
         separatorAfter: .off,
         onSelect: { [weak self] delay in self?.monitor.setAlertDelay(delay) }
     )
     private lazy var framingMenu = OptionSubmenu<CameraFraming>(
-        title: "Camera view",
+        title: "카메라 화면",
         optionTitle: { $0.title },
         onSelect: { [weak self] framing in
             guard let self else { return }
@@ -37,7 +37,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         }
     )
     private lazy var alertSoundMenu = OptionSubmenu<AlertSound>(
-        title: "Turtle neck sound",
+        title: "거북목 알림음",
         optionTitle: { $0.title },
         separatorAfter: .off,
         onSelect: { [weak self] sound in
@@ -67,18 +67,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         statusLine.isEnabled = false
         menu.addItem(statusLine)
         menu.addItem(.separator())
-        menu.addItem(action("Calibrate (sit well for 5 seconds)", #selector(calibrate)))
+        menu.addItem(action("보정 (5초간 바른 자세 유지)", #selector(calibrate)))
         menu.addItem(configure(pauseItem, action: #selector(togglePause)))
         menu.addItem(sensitivityMenu.menuItem)
         menu.addItem(alertDelayMenu.menuItem)
         menu.addItem(alertSoundMenu.menuItem)
         menu.addItem(framingMenu.menuItem)
         menu.addItem(.separator())
-        menu.addItem(action("Camera…", #selector(showCamera), key: "c"))
-        menu.addItem(action("Statistics…", #selector(showStats), key: "s"))
+        menu.addItem(action("카메라…", #selector(showCamera), key: "c"))
+        menu.addItem(action("통계…", #selector(showStats), key: "s"))
         menu.addItem(.separator())
-        menu.addItem(configure(launchAtLoginItem, title: "Launch at login", action: #selector(toggleLaunchAtLogin)))
-        menu.addItem(action("Quit", #selector(quit), key: "q"))
+        menu.addItem(configure(launchAtLoginItem, title: "로그인 시 실행", action: #selector(toggleLaunchAtLogin)))
+        menu.addItem(action("종료", #selector(quit), key: "q"))
         return menu
     }
 
@@ -128,7 +128,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func renderOptions(_ snapshot: MonitorSnapshot) {
-        pauseItem.title = snapshot.phase == .paused ? "Resume" : "Pause"
+        pauseItem.title = snapshot.phase == .paused ? "다시 시작" : "일시정지"
         launchAtLoginItem.state = LaunchAtLogin.isEnabled ? .on : .off
         sensitivityMenu.update(selected: monitor.settings.sensitivity)
         framingMenu.update(selected: monitor.settings.cameraFraming)

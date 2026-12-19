@@ -22,7 +22,7 @@ cat > "$OUT/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleDevelopmentRegion</key><string>ko</string>
   <key>CFBundleExecutable</key><string>$APP_NAME</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
@@ -33,7 +33,7 @@ cat > "$OUT/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
-  <key>NSCameraUsageDescription</key><string>MantisShrimp watches your posture through the camera so it can warn you when you slouch or raise a shoulder. Frames are analyzed on this Mac and never stored or sent anywhere.</string>
+  <key>NSCameraUsageDescription</key><string>MantisShrimp는 카메라로 자세를 살펴 구부정하거나 어깨가 올라가면 알려 줘요. 영상은 이 Mac에서만 분석되며 저장하거나 어디로도 보내지 않아요.</string>
   <key>NSHumanReadableCopyright</key><string>Vitalii Elenhaupt</string>
 </dict>
 </plist>

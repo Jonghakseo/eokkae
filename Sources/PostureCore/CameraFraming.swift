@@ -4,8 +4,8 @@ public enum CameraFraming: String, CaseIterable, Codable {
 
     public var title: String {
         switch self {
-        case .portrait: "Portrait (sees furthest down)"
-        case .landscape: "Landscape (wide)"
+        case .portrait: "세로 (아래까지 보임)"
+        case .landscape: "가로 (넓게)"
         }
     }
 }

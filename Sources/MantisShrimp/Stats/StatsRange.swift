@@ -12,9 +12,9 @@ enum StatsRange: CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .today: "Today"
-        case .lastSevenDays: "7 days"
-        case .lastThirtyDays: "30 days"
+        case .today: "오늘"
+        case .lastSevenDays: "7일"
+        case .lastThirtyDays: "30일"
         }
     }
 
@@ -27,17 +27,17 @@ enum StatsRange: CaseIterable, Identifiable {
 
     var bucketUnitName: String {
         switch bucketComponent {
-        case .hour: "hour"
-        default: "day"
+        case .hour: "시간"
+        default: "일"
         }
     }
 
     var chartTitle: String {
-        "Good posture by \(bucketUnitName)"
+        "\(bucketUnitName)별 바른 자세"
     }
 
     var reportBucketTitle: String {
-        "By \(bucketUnitName)"
+        "\(bucketUnitName)별"
     }
 
     func interval(endingAt now: Date, calendar: Calendar) -> DateInterval {

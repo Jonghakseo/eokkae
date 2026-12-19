@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 final class StatsWindowController {
-    private static let title = "Posture statistics"
+    private static let title = "자세 통계"
     private static let styleMask: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
     private static let titleBarOwnedByWindow: NSHostingSceneBridgingOptions = []
 

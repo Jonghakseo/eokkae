@@ -36,7 +36,7 @@ final class MetricsReadoutView: NSView {
             cell.name.stringValue = row.name
             cell.value.stringValue = row.value
             cell.value.textColor = row.isOverLimit ? PostureTint.issue.color : .labelColor
-            cell.limit.stringValue = "limit \(row.limit)"
+            cell.limit.stringValue = "한도 \(row.limit)"
         }
     }
 

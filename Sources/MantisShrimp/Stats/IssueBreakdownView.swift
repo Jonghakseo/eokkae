@@ -6,7 +6,7 @@ struct IssueBreakdownView: View {
 
     var body: some View {
         if summary.rankedIssues.isEmpty {
-            Text("No posture issues recorded in this period.")
+            Text("이 기간에 기록된 문제 자세가 없어요.")
                 .foregroundStyle(.secondary)
         } else {
             issueRows

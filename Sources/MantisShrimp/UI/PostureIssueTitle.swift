@@ -3,13 +3,13 @@ import PostureCore
 extension PostureIssue {
     var title: String {
         switch self {
-        case .leftShoulderRaised: "Left shoulder raised"
-        case .rightShoulderRaised: "Right shoulder raised"
-        case .headTiltedLeft: "Head tilted left"
-        case .headTiltedRight: "Head tilted right"
-        case .headForward: "Head forward"
-        case .slouching: "Slouching"
-        case .leaningIn: "Leaning toward the screen"
+        case .leftShoulderRaised: "왼쪽 어깨 올라감"
+        case .rightShoulderRaised: "오른쪽 어깨 올라감"
+        case .headTiltedLeft: "고개 왼쪽 기울어짐"
+        case .headTiltedRight: "고개 오른쪽 기울어짐"
+        case .headForward: "거북목 (머리 앞으로)"
+        case .slouching: "구부정함 (머리 처짐)"
+        case .leaningIn: "화면 쪽으로 기울어짐"
         }
     }
 }

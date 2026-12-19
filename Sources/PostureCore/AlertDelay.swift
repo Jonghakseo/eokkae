@@ -39,11 +39,11 @@ public enum AlertDelay: String, CaseIterable, Codable {
 
     public var title: String {
         switch self {
-        case .off: "Off"
-        case .thirtySeconds: "30 seconds"
-        case .oneMinute: "1 minute"
-        case .twoMinutes: "2 minutes"
-        case .fiveMinutes: "5 minutes"
+        case .off: "끄기"
+        case .thirtySeconds: "30초"
+        case .oneMinute: "1분"
+        case .twoMinutes: "2분"
+        case .fiveMinutes: "5분"
         }
     }
 }
