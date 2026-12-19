@@ -1,6 +1,6 @@
 import CoreGraphics
 
-public struct BodyLandmarks: Equatable {
+public struct BodyLandmarks: Codable, Equatable {
     public let leftShoulder: CGPoint
     public let rightShoulder: CGPoint
     public let nose: CGPoint?

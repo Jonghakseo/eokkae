@@ -10,6 +10,10 @@ final class AlertBannerPanel {
     private static let cornerRadius: CGFloat = 14
     private static let topMargin: CGFloat = 12
     private static let maxTextWidth: CGFloat = 460
+    // Keeps a banner with the camera thumbnail under about 700pt wide.
+    private static let maxTextWidthBesideCamera: CGFloat = 440
+    private static let defaultCameraAspectRatio: CGFloat = 4 / 3
+    private static let adviceSpacing: CGFloat = 2
     private static let textSpacing: CGFloat = 3
     private static let titleFontSizeDelta: CGFloat = 3
     private static let hintAlpha: CGFloat = 0.85
@@ -20,8 +24,11 @@ final class AlertBannerPanel {
     private let panel: NSPanel
     private let message = NSTextField(wrappingLabelWithString: "")
     private let hint = NSTextField(labelWithString: "")
+    private let advice = NSTextField(wrappingLabelWithString: "")
     private let icon = NSImageView()
+    let camera = AlertCameraView(aspectRatio: defaultCameraAspectRatio)
     private var shownText: AlertText?
+    private var showsCamera = false
 
     init() {
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -29,14 +36,35 @@ final class AlertBannerPanel {
         configureSubviews()
     }
 
-    func show(_ text: AlertText) {
-        guard shownText != text || !panel.isVisible else { return }
+    /// With `showsCamera` the live camera thumbnail takes the shrimp icon's place.
+    func show(_ text: AlertText, showsCamera: Bool) {
+        guard shownText != text || self.showsCamera != showsCamera || !panel.isVisible else { return }
         shownText = text
+        self.showsCamera = showsCamera
         message.stringValue = text.message
         hint.stringValue = text.hint
         icon.image = NSImage.shrimpGlyph(pose: text.pose, size: NSSize(width: Self.iconSize, height: Self.iconSize), color: .white)
+        icon.isHidden = showsCamera
+        camera.isHidden = !showsCamera
+        let textWidth = showsCamera ? Self.maxTextWidthBesideCamera : Self.maxTextWidth
+        message.preferredMaxLayoutWidth = textWidth
+        advice.preferredMaxLayoutWidth = textWidth
+        if !showsCamera { setAdvice([]) }
         resizeToFit()
         panel.orderFrontRegardless()
+    }
+
+    /// One line per current issue under the message; an empty list hides them.
+    func setAdvice(_ lines: [String]) {
+        let text = lines.joined(separator: "\n")
+        guard text != advice.stringValue else { return }
+        advice.stringValue = text
+        advice.isHidden = text.isEmpty
+        if panel.isVisible { resizeToFit() }
+    }
+
+    func refit() {
+        if panel.isVisible { resizeToFit() }
     }
 
     func hide() {
@@ -62,7 +90,8 @@ final class AlertBannerPanel {
         content.layer?.cornerRadius = Self.cornerRadius
         content.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(clicked)))
 
-        let row = NSStackView(views: [icon, textColumn()])
+        camera.isHidden = true
+        let row = NSStackView(views: [icon, camera, textColumn()])
         row.orientation = .horizontal
         row.alignment = .centerY
         row.spacing = Self.iconSpacing
@@ -90,13 +119,19 @@ final class AlertBannerPanel {
         message.preferredMaxLayoutWidth = Self.maxTextWidth
         hint.font = .systemFont(ofSize: NSFont.systemFontSize)
         hint.textColor = NSColor.white.withAlphaComponent(Self.hintAlpha)
+        advice.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+        advice.textColor = .white
+        advice.preferredMaxLayoutWidth = Self.maxTextWidth
+        advice.isHidden = true
     }
 
     private func textColumn() -> NSStackView {
-        let column = NSStackView(views: [message, hint])
+        let column = NSStackView(views: [message, advice, hint])
         column.orientation = .vertical
         column.alignment = .leading
         column.spacing = Self.textSpacing
+        column.setCustomSpacing(Self.textSpacing + Self.adviceSpacing, after: message)
+        column.setCustomSpacing(Self.textSpacing + Self.adviceSpacing, after: advice)
         return column
     }
 
@@ -104,6 +139,7 @@ final class AlertBannerPanel {
         guard let content = panel.contentView, let screen = NSScreen.main else { return }
         content.layoutSubtreeIfNeeded()
         let size = content.fittingSize
+        guard panel.frame.size != size || !panel.isVisible else { return }
         let origin = NSPoint(
             x: screen.visibleFrame.midX - size.width / 2,
             y: screen.visibleFrame.maxY - size.height - Self.topMargin

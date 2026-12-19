@@ -11,6 +11,8 @@ public struct MonitorSettings: Codable, Equatable {
     public var alertSound: AlertSound
     public var cameraFraming: CameraFraming
     public var baselines: [CameraFraming: PostureMetrics]
+    /// The pose saved at calibration, drawn as a ghost on the alert. Missing for calibrations made before it existed.
+    public var baselineLandmarks: [CameraFraming: BodyLandmarks]
 
     public init(
         sensitivity: Sensitivity = defaultSensitivity,
@@ -25,6 +27,7 @@ public struct MonitorSettings: Codable, Equatable {
         self.cameraFraming = cameraFraming
         baselines = [:]
         baselines[cameraFraming] = baseline
+        baselineLandmarks = [:]
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -33,6 +36,7 @@ public struct MonitorSettings: Codable, Equatable {
         case alertSound
         case cameraFraming
         case baselines
+        case baselineLandmarks
         case legacyBaseline = "baseline"
     }
 
@@ -43,6 +47,7 @@ public struct MonitorSettings: Codable, Equatable {
         alertSound = try container.decodeIfPresent(AlertSound.self, forKey: .alertSound) ?? Self.defaultAlertSound
         cameraFraming = try container.decodeIfPresent(CameraFraming.self, forKey: .cameraFraming) ?? Self.defaultCameraFraming
         baselines = try container.decodeIfPresent([CameraFraming: PostureMetrics].self, forKey: .baselines) ?? [:]
+        baselineLandmarks = try container.decodeIfPresent([CameraFraming: BodyLandmarks].self, forKey: .baselineLandmarks) ?? [:]
         try mergeLegacyBaseline(from: container)
     }
 
@@ -58,11 +63,17 @@ public struct MonitorSettings: Codable, Equatable {
         try container.encode(alertSound, forKey: .alertSound)
         try container.encode(cameraFraming, forKey: .cameraFraming)
         try container.encode(baselines, forKey: .baselines)
+        try container.encode(baselineLandmarks, forKey: .baselineLandmarks)
     }
 
     public var baseline: PostureMetrics? {
         get { baselines[cameraFraming] }
         set { baselines[cameraFraming] = newValue }
+    }
+
+    public var baselineLandmark: BodyLandmarks? {
+        get { baselineLandmarks[cameraFraming] }
+        set { baselineLandmarks[cameraFraming] = newValue }
     }
 
     public var isCalibrated: Bool {

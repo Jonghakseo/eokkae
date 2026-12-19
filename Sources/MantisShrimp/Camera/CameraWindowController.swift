@@ -23,18 +23,18 @@ final class CameraWindowController: NSObject, NSWindowDelegate {
     func show() {
         let window = window ?? makeWindow()
         self.window = window
-        monitor.setPreviewing(true)
-        monitor.onFrameAnalysis = { [weak self] analysis in
+        monitor.setPreviewing(true, for: .cameraWindow)
+        monitor.setFrameAnalysisHandler({ [weak self] analysis in
             self?.fitWindow(to: analysis.frameSize)
             self?.previewView?.render(analysis)
-        }
+        }, for: .cameraWindow)
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
     }
 
     func windowWillClose(_ notification: Notification) {
-        monitor.onFrameAnalysis = nil
-        monitor.setPreviewing(false)
+        monitor.setFrameAnalysisHandler(nil, for: .cameraWindow)
+        monitor.setPreviewing(false, for: .cameraWindow)
     }
 
     private func fitWindow(to size: CGSize) {

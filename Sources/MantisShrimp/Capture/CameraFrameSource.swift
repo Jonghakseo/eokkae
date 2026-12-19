@@ -62,6 +62,11 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         previewLayer
     }
 
+    func makeAdditionalPreviewLayer() -> AVCaptureVideoPreviewLayer? {
+        guard device != nil else { return nil }
+        return makePreviewLayer()
+    }
+
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         logBufferSizeIfChanged(pixelBuffer)

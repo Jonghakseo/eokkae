@@ -2,6 +2,8 @@ import AppKit
 import PostureCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private static let alertPreviewDuration: TimeInterval = 20
+
     private var monitor: PostureMonitor?
     private var statusBar: StatusBarController?
     private var alertBanner: AlertBannerController?
@@ -21,13 +23,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             statsWindow: StatsWindowController(store: historyStore),
             cameraWindow: cameraWindow
         )
-        alertBanner = AlertBannerController(monitor: monitor)
+        let alertBanner = AlertBannerController(monitor: monitor)
+        self.alertBanner = alertBanner
         soundAlert = SoundAlertController(monitor: monitor)
         self.cameraWindow = cameraWindow
         powerObserver = makePowerObserver(for: monitor)
         self.monitor = monitor
         monitor.start()
         monitor.observe { [weak self] snapshot in self?.promptCalibrationIfNeeded(snapshot) }
+        if CommandLine.arguments.contains(AlertBannerController.previewArgument) {
+            alertBanner.showPreview(for: Self.alertPreviewDuration)
+        }
     }
 
     /// The first calibration is the user's call: open the camera so they can set up and save a baseline,

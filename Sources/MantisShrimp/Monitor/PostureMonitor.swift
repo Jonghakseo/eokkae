@@ -5,8 +5,6 @@ import PostureCore
 
 @MainActor
 final class PostureMonitor {
-    var onFrameAnalysis: ((FrameAnalysis) -> Void)?
-
     private(set) var snapshot: MonitorSnapshot {
         didSet { if snapshot != oldValue { observers.forEach { $0(snapshot) } } }
     }
@@ -21,6 +19,7 @@ final class PostureMonitor {
     private(set) var isRunning = false
 
     private var observers: [(MonitorSnapshot) -> Void] = []
+    private var frameAnalysisHandlers: [PreviewClient: (FrameAnalysis) -> Void] = [:]
     private let settingsStore: SettingsStore
     private let recorder: PostureRecorder
     private let camera: CameraFrameSource
@@ -31,7 +30,7 @@ final class PostureMonitor {
     private var alerts: AlertCenter
     private var presence = PresenceTracker()
     private var detectionHold = LastValueHold<FrameDetection>(duration: MonitorTiming.Detection.hold)
-    private var isPreviewing = false
+    private var previewClients: Set<PreviewClient> = []
     private var isLowPower = false
     private var suspendedWhileRunning = false
     private var cameraMode = CameraMode.active {
@@ -125,9 +124,18 @@ final class PostureMonitor {
         publish(phase: snapshot.phase)
     }
 
-    func setPreviewing(_ previewing: Bool) {
-        isPreviewing = previewing
+    func setPreviewing(_ previewing: Bool, for client: PreviewClient) {
+        if previewing {
+            previewClients.insert(client)
+        } else {
+            previewClients.remove(client)
+        }
         updateCameraMode(at: now)
+    }
+
+    /// Live analysis of every analysed frame, for screens that draw the camera. Pass nil to stop.
+    func setFrameAnalysisHandler(_ handler: ((FrameAnalysis) -> Void)?, for client: PreviewClient) {
+        frameAnalysisHandlers[client] = handler
     }
 
     func setLowPowerMode(_ enabled: Bool) {
@@ -137,6 +145,12 @@ final class PostureMonitor {
 
     func makePreviewLayer() -> AVCaptureVideoPreviewLayer {
         camera.preview()
+    }
+
+    /// A second, independent layer on the same camera session, for showing video in two places at once.
+    /// Nil until the camera has been set up, because a layer made earlier would miss its mirroring setup.
+    func makeAdditionalPreviewLayer() -> AVCaptureVideoPreviewLayer? {
+        camera.makeAdditionalPreviewLayer()
     }
 
     func snoozeAlert() {
@@ -162,19 +176,19 @@ final class PostureMonitor {
         guard let detection else {
             resetPostureTrackingIfAwayLong(at: time)
             recordUnmeasured(phase: .personNotVisible)
-            onFrameAnalysis?(.empty(frameSize: frameSize, thresholds: evaluator.thresholds))
+            publishFrameAnalysis(.empty(frameSize: frameSize, thresholds: evaluator.thresholds))
             return
         }
         let metrics = detection.metrics
         let instantIssues = evaluator.evaluate(metrics)
-        onFrameAnalysis?(FrameAnalysis(
+        publishFrameAnalysis(FrameAnalysis(
             frameSize: frameSize,
             landmarks: detection.landmarks,
             deviations: evaluator.deviations(of: metrics),
             thresholds: evaluator.thresholds,
             instantIssues: instantIssues
         ))
-        if calibrator.isRunning, !finishCalibration(with: metrics, at: time) {
+        if calibrator.isRunning, !finishCalibration(with: detection, at: time) {
             recordUnmeasured(phase: .calibrating)
             return
         }
@@ -187,6 +201,10 @@ final class PostureMonitor {
         recorder.record(.measured(issues))
         alerts.updatePosture(hasIssues: !issues.isEmpty, at: time)
         publish(phase: .posture(sustained: issues, instant: instantIssues))
+    }
+
+    private func publishFrameAnalysis(_ analysis: FrameAnalysis) {
+        frameAnalysisHandlers.values.forEach { $0(analysis) }
     }
 
     private func recordUnmeasured(phase: MonitorPhase) {
@@ -209,15 +227,16 @@ final class PostureMonitor {
 
     private func updateCameraMode(at time: TimeInterval) {
         cameraMode = CameraMode.resolve(
-            isPreviewing: isPreviewing,
+            isPreviewing: !previewClients.isEmpty,
             isLowPower: isLowPower,
             absentFor: presence.state.absence(at: time)
         )
     }
 
-    private func finishCalibration(with metrics: PostureMetrics, at time: TimeInterval) -> Bool {
-        guard let baseline = calibrator.add(metrics, at: time) else { return false }
-        settings.baseline = baseline
+    private func finishCalibration(with detection: FrameDetection, at time: TimeInterval) -> Bool {
+        guard let result = calibrator.add(detection.metrics, landmarks: detection.landmarks, at: time) else { return false }
+        settings.baseline = result.metrics
+        settings.baselineLandmark = result.landmarks
         sustained.reset()
         return true
     }

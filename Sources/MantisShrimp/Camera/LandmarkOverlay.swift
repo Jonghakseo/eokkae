@@ -45,7 +45,7 @@ final class LandmarkOverlay: CALayer {
         points.path = Self.pointsPath(landmarks, convert: convert)
     }
 
-    private static func linesPath(_ landmarks: BodyLandmarks, convert: (CGPoint) -> CGPoint) -> CGPath {
+    static func linesPath(_ landmarks: BodyLandmarks, convert: (CGPoint) -> CGPoint) -> CGPath {
         let path = CGMutablePath()
         path.move(to: convert(landmarks.leftShoulder))
         path.addLine(to: convert(landmarks.rightShoulder))
