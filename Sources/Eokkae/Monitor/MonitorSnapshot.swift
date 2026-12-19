@@ -9,6 +9,8 @@ enum MonitorPhase: Equatable {
     case personNotVisible
     case awaitingCalibration
     case calibrating
+    /// Another app runs the camera; posture is not judged until it is done.
+    case cameraShared
     case posture(sustained: Set<PostureIssue>, instant: Set<PostureIssue>)
 }
 

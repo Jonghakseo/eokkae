@@ -22,14 +22,12 @@ public struct PostureDeviations: Equatable {
         self.earLiftRise = earLiftRise
     }
 
-    /// `isScaleComparable` is false when the frame differs from the baseline's in size, so the shoulder width
-    /// (a fraction of the frame) cannot be compared and leaning in is not judged.
-    public init(metrics: PostureMetrics, baseline: PostureMetrics?, isScaleComparable: Bool = true) {
+    public init(metrics: PostureMetrics, baseline: PostureMetrics?) {
         self.init(
             shoulderTilt: metrics.shoulderTilt - (baseline?.shoulderTilt ?? 0),
             headTilt: metrics.headTilt.map { $0 - (baseline?.headTilt ?? 0) },
             headDrop: Self.drop(from: baseline?.headHeight, to: metrics.headHeight),
-            leanRatio: isScaleComparable ? Self.ratio(of: metrics.shoulderWidth, to: baseline?.shoulderWidth) : nil,
+            leanRatio: Self.ratio(of: metrics.shoulderWidth, to: baseline?.shoulderWidth),
             headScaleRatio: Self.ratio(of: metrics.headScale, to: baseline?.headScale),
             earLiftRise: Self.rise(from: baseline?.earLift, to: metrics.earLift)
         )
@@ -52,7 +50,7 @@ public struct PostureDeviations: Equatable {
 }
 
 extension PostureEvaluator {
-    public func deviations(of metrics: PostureMetrics, isScaleComparable: Bool = true) -> PostureDeviations {
-        PostureDeviations(metrics: metrics, baseline: baseline, isScaleComparable: isScaleComparable)
+    public func deviations(of metrics: PostureMetrics) -> PostureDeviations {
+        PostureDeviations(metrics: metrics, baseline: baseline)
     }
 }

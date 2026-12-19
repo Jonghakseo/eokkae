@@ -11,9 +11,9 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
     private static let log = Logger(subsystem: "dev.nookpi.eokkae", category: "camera")
 
-    /// Each frame comes with the size of the format Eokkae would choose (the reference). It differs from the
-    /// frame's own size while another app runs the camera in a format of its own.
-    var onFrame: ((CVPixelBuffer, CGSize) -> Void)?
+    /// Each frame comes with whether another app runs the camera. Its format is then the other app's choice,
+    /// which the calibrated baseline cannot be compared with.
+    var onFrame: ((CVPixelBuffer, _ isShared: Bool) -> Void)?
 
     private let session = AVCaptureSession()
     /// Owns the session setup and every camera-side property below up to the preview ones.
@@ -27,7 +27,6 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     private var isSessionConfigured = false
     private var lastBufferSize = CGSize.zero
     private var desiredSize = CGSize.zero
-    private var referenceSize: CGSize?
     private var reapplyPolicy = FormatReapplyPolicy()
     private var control = CameraControlPolicy()
     /// What `applyFormat` left on the device, read back from it, so a change by another app can be told apart.
@@ -76,7 +75,6 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         queue.async { [weak self] in
             guard let self else { return }
             self.framing = framing
-            self.updateReferenceSize()
             self.reapplyPolicy.reset()
             self.applyFormat()
         }
@@ -101,7 +99,7 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         let size = CGSize(width: CVPixelBufferGetWidth(pixelBuffer), height: CVPixelBufferGetHeight(pixelBuffer))
         logBufferSizeIfChanged(size)
         reapplyFormatIfFramesMismatch(size)
-        onFrame?(pixelBuffer, referenceSize ?? size)
+        onFrame?(pixelBuffer, !control.mayConfigureDevice)
     }
 
     private func logBufferSizeIfChanged(_ size: CGSize) {
@@ -138,7 +136,6 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
         try addInputAndOutput(for: camera)
         device = camera
-        updateReferenceSize()
         observeConfiguration(of: camera)
         return true
     }
@@ -240,15 +237,6 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         Self.log.notice("the other app has stopped using the camera: applying Eokkae's format again")
         reapplyPolicy.reset()
         applyFormat()
-    }
-
-    private func updateReferenceSize() {
-        guard let device, let format = CameraFormatSelector.bestFormat(for: framing, among: device.formats) else {
-            referenceSize = nil
-            return
-        }
-        let dimensions = format.formatDescription.dimensions
-        referenceSize = CGSize(width: Int(dimensions.width), height: Int(dimensions.height))
     }
 
     private static func describe(_ device: AVCaptureDevice) -> String {

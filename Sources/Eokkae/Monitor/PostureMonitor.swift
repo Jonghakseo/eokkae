@@ -32,8 +32,8 @@ final class PostureMonitor {
     private var sustained = SustainedIssueDetector(onsetDelay: MonitorTiming.Detection.onsetDelay, releaseDelay: MonitorTiming.Detection.releaseDelay)
     private var calibrator = MetricsCalibrator(duration: MonitorTiming.Camera.calibrationDuration)
     private var deferredCalibration = DeferredCalibration()
-    /// The frame size of the calibration samples so far; a change mid-way starts the calibration over.
-    private var calibrationFrameSize: CGSize?
+    /// Another app runs the camera in a format of its choosing, so posture is not judged until it is done.
+    private var isCameraShared = false
     private var alerts: AlertCenter
     private var presence = PresenceTracker()
     private var detectionHold = LastValueHold<FrameDetection>(duration: MonitorTiming.Detection.hold)
@@ -57,7 +57,7 @@ final class PostureMonitor {
         self.evaluator = PostureEvaluator(settings: settings)
         self.alerts = AlertCenter(alertDelay: settings.alertDelay)
         self.snapshot = MonitorSnapshot(phase: .paused, isCalibrated: settings.isCalibrated)
-        camera.onFrame = { [weak self] buffer, referenceSize in self?.process(buffer, referenceSize: referenceSize) }
+        camera.onFrame = { [weak self] buffer, isShared in self?.process(buffer, isCameraShared: isShared) }
     }
 
     func observe(_ observer: @escaping (MonitorSnapshot) -> Void) {
@@ -101,7 +101,7 @@ final class PostureMonitor {
         case .success:
             isRunning = true
             suspendedWhileRunning = false
-            if deferredCalibration.cameraStarted() { startCalibration(at: now) }
+            if deferredCalibration.cameraStarted() { calibrator.start(at: now) }
             publish(phase: .personNotVisible)
         case .failure(CameraFrameSource.CameraError.accessDenied):
             deferredCalibration.cancel()
@@ -120,6 +120,7 @@ final class PostureMonitor {
         calibrator.cancel()
         deferredCalibration.cancel()
         resetTrackers()
+        isCameraShared = false
         recorder.flush()
         publish(phase: .paused)
     }
@@ -142,8 +143,9 @@ final class PostureMonitor {
     /// Before the camera runs (e.g. while the permission prompt is up) the calibration waits for it,
     /// so the five seconds are not spent on a camera that shows nothing yet.
     func calibrate() {
-        if deferredCalibration.request(cameraIsRunning: isRunning) {
-            startCalibration(at: now)
+        // While another app has the camera the baseline would be measured in its format: wait until it is done.
+        if deferredCalibration.request(cameraIsRunning: isRunning && !isCameraShared) {
+            calibrator.start(at: now)
             return
         }
         start()
@@ -222,14 +224,15 @@ final class PostureMonitor {
         ProcessInfo.processInfo.systemUptime
     }
 
-    nonisolated private func process(_ buffer: CVPixelBuffer, referenceSize: CGSize) {
-        guard let frame = analyzer.analyze(buffer, referenceSize: referenceSize) else { return }
-        Task { @MainActor in self.handle(frame.detection, frameSize: frame.frameSize, referenceSize: frame.referenceSize) }
+    nonisolated private func process(_ buffer: CVPixelBuffer, isCameraShared: Bool) {
+        guard let frame = analyzer.analyze(buffer) else { return }
+        Task { @MainActor in self.handle(frame.detection, frameSize: frame.frameSize, isCameraShared: isCameraShared) }
     }
 
-    private func handle(_ fresh: FrameDetection?, frameSize: CGSize, referenceSize: CGSize) {
+    private func handle(_ fresh: FrameDetection?, frameSize: CGSize, isCameraShared shared: Bool) {
         guard isRunning else { return }
         let time = now
+        updateCameraSharing(shared, at: time)
         let detection = detectionHold.update(fresh, at: time)
         trackPresence(detection != nil, at: time)
         guard let detection else {
@@ -238,22 +241,28 @@ final class PostureMonitor {
             publishFrameAnalysis(.empty(frameSize: frameSize, thresholds: evaluator.thresholds))
             return
         }
+        if isCameraShared {
+            recordUnmeasured(phase: .cameraShared)
+            publishFrameAnalysis(FrameAnalysis(
+                frameSize: frameSize,
+                landmarks: detection.landmarks,
+                deviations: nil,
+                thresholds: evaluator.thresholds,
+                instantIssues: [],
+                isCameraShared: true
+            ))
+            return
+        }
         let metrics = detection.metrics
-        let isScaleComparable = FrameGeometry.isScaleComparable(
-            frameSize: frameSize,
-            baselineFrameSize: settings.baselineFrameSize,
-            referenceSize: referenceSize
-        )
-        let instantIssues = evaluator.evaluate(metrics, isScaleComparable: isScaleComparable)
+        let instantIssues = evaluator.evaluate(metrics)
         publishFrameAnalysis(FrameAnalysis(
             frameSize: frameSize,
             landmarks: detection.landmarks,
-            deviations: evaluator.deviations(of: metrics, isScaleComparable: isScaleComparable),
+            deviations: evaluator.deviations(of: metrics),
             thresholds: evaluator.thresholds,
-            instantIssues: instantIssues,
-            isBaselineFrame: isScaleComparable
+            instantIssues: instantIssues
         ))
-        if calibrator.isRunning, !finishCalibration(with: detection, frameSize: frameSize, at: time) {
+        if calibrator.isRunning, !finishCalibration(with: detection, at: time) {
             recordUnmeasured(phase: .calibrating)
             return
         }
@@ -266,6 +275,23 @@ final class PostureMonitor {
         recorder.record(.measured(issues))
         alerts.updatePosture(hasIssues: !issues.isEmpty, at: time)
         publish(phase: .posture(sustained: issues, instant: instantIssues))
+    }
+
+    /// In another app's format the numbers cannot be compared with the baseline (off by about the alert
+    /// thresholds in measurements), so judging stops: no posture alert, and a running calibration waits.
+    private func updateCameraSharing(_ shared: Bool, at time: TimeInterval) {
+        guard shared != isCameraShared else { return }
+        isCameraShared = shared
+        if shared {
+            sustained.reset()
+            alerts.resetPosture()
+            if calibrator.isRunning {
+                calibrator.cancel()
+                _ = deferredCalibration.request(cameraIsRunning: false)
+            }
+        } else if deferredCalibration.cameraStarted() {
+            calibrator.start(at: time)
+        }
     }
 
     private func publishFrameAnalysis(_ analysis: FrameAnalysis) {
@@ -299,19 +325,10 @@ final class PostureMonitor {
         )
     }
 
-    private func startCalibration(at time: TimeInterval) {
-        calibrationFrameSize = nil
-        calibrator.start(at: time)
-    }
-
-    private func finishCalibration(with detection: FrameDetection, frameSize: CGSize, at time: TimeInterval) -> Bool {
-        // Another app switching the camera format mid-way would mix two shoulder-width scales in one baseline.
-        if let calibrationFrameSize, calibrationFrameSize != frameSize { startCalibration(at: time) }
-        calibrationFrameSize = frameSize
+    private func finishCalibration(with detection: FrameDetection, at time: TimeInterval) -> Bool {
         guard let result = calibrator.add(detection.metrics, landmarks: detection.landmarks, at: time) else { return false }
         settings.baseline = result.metrics
         settings.baselineLandmark = result.landmarks
-        settings.baselineFrameSize = frameSize
         sustained.reset()
         return true
     }

@@ -19,7 +19,7 @@ enum StatusIcon {
 
     static func key(for snapshot: MonitorSnapshot) -> Key {
         switch snapshot.phase {
-        case .paused: .paused
+        case .paused, .cameraShared: .paused
         case .awaitingCameraPermission, .cameraPermissionDenied, .cameraUnavailable: .cameraUnavailable
         case .personNotVisible: .personNotVisible
         case .awaitingCalibration, .calibrating: .calibrating

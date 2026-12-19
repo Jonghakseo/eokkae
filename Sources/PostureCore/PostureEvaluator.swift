@@ -11,8 +11,8 @@ public struct PostureEvaluator {
         self.init(baseline: settings.baseline, thresholds: settings.sensitivity.thresholds)
     }
 
-    public func evaluate(_ metrics: PostureMetrics, isScaleComparable: Bool = true) -> Set<PostureIssue> {
-        let deviations = deviations(of: metrics, isScaleComparable: isScaleComparable)
+    public func evaluate(_ metrics: PostureMetrics) -> Set<PostureIssue> {
+        let deviations = deviations(of: metrics)
         var issues = Set<PostureIssue>()
         issues.formUnion(shoulderIssue(deviations))
         issues.formUnion(headTiltIssue(deviations))

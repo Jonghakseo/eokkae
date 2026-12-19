@@ -37,6 +37,7 @@ enum StatusText {
         case .personNotVisible: "어깨가 화면에 안 보여요"
         case .awaitingCalibration: "보정을 눌러 시작하세요"
         case .calibrating: "보정 중… 바른 자세를 유지해 주세요"
+        case .cameraShared: "다른 앱이 카메라 사용 중 · 판정 쉬는 중"
         case .posture(_, let instant): instant.isEmpty ? "바른 자세" : instant.joinedTitles
         }
     }

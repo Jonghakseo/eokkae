@@ -61,4 +61,12 @@ struct StatusTextTests {
         #expect(StatusIcon.key(for: MonitorSnapshot(phase: .awaitingCameraPermission, isCalibrated: true)) == .cameraUnavailable)
         #expect(StatusIcon.key(for: MonitorSnapshot(phase: .cameraPermissionDenied, isCalibrated: true)) == .cameraUnavailable)
     }
+
+    @Test func sharedCameraSaysJudgingRestsAndFitsWithTheSittingTime() {
+        let line = StatusText.line(for: MonitorSnapshot(phase: .cameraShared, isCalibrated: true, sittingMinutes: 120))
+        #expect(line == "다른 앱이 카메라 사용 중 · 판정 쉬는 중 · 앉은 지 120분")
+        #expect(TailTruncation.measuredWidth(of: line, font: .menuFont(ofSize: 0)) <= Self.statusLineWidth)
+        #expect(StatusIcon.key(for: MonitorSnapshot(phase: .cameraShared, isCalibrated: true)) == .paused)
+    }
 }
+
