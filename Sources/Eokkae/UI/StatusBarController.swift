@@ -13,9 +13,11 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private let statusLine = NSMenuItem()
     private let pauseItem = NSMenuItem()
     private let launchAtLoginItem = NSMenuItem()
+    #if !APP_STORE
     private let updates: UpdateController
     private let checkForUpdatesItem = NSMenuItem()
     private let automaticUpdatesItem = NSMenuItem()
+    #endif
     private lazy var sensitivityMenu = OptionSubmenu<Sensitivity>(
         title: "판정 기준",
         optionTitle: { $0.title },
@@ -67,6 +69,15 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private var statusLineWidth: CGFloat = 0
     private var iconKey: StatusIcon.Key?
 
+    #if APP_STORE
+    init(monitor: PostureMonitor, statsWindow: StatsWindowController, cameraWindow: CameraWindowController) {
+        self.monitor = monitor
+        self.statsWindow = statsWindow
+        self.cameraWindow = cameraWindow
+        super.init()
+        setUp()
+    }
+    #else
     init(
         monitor: PostureMonitor,
         statsWindow: StatsWindowController,
@@ -78,6 +89,11 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         self.cameraWindow = cameraWindow
         self.updates = updates
         super.init()
+        setUp()
+    }
+    #endif
+
+    private func setUp() {
         let menu = buildMenu()
         menu.delegate = self
         item.menu = menu
@@ -100,8 +116,12 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         menu.addItem(action("카메라…", #selector(showCamera), key: "c"))
         menu.addItem(action("통계…", #selector(showStats), key: "s"))
         menu.addItem(.separator())
+        menu.addItem(action("Eokkae 정보", #selector(showAbout)))
+        menu.addItem(action("개인정보 처리방침", #selector(openPrivacyPolicy)))
+        #if !APP_STORE
         menu.addItem(configure(checkForUpdatesItem, title: "업데이트 확인…", action: #selector(checkForUpdates)))
         menu.addItem(configure(automaticUpdatesItem, title: "업데이트 자동 확인", action: #selector(toggleAutomaticUpdates)))
+        #endif
         menu.addItem(.separator())
         menu.addItem(configure(launchAtLoginItem, title: "로그인 시 실행", action: #selector(toggleLaunchAtLogin)))
         menu.addItem(action("종료", #selector(quit), key: "q"))
@@ -156,7 +176,9 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private func renderOptions(_ snapshot: MonitorSnapshot) {
         pauseItem.title = monitor.isRunning ? "일시정지" : "다시 시작"
         launchAtLoginItem.state = LaunchAtLogin.isEnabled ? .on : .off
+        #if !APP_STORE
         automaticUpdatesItem.state = updates.automaticallyChecksForUpdates ? .on : .off
+        #endif
         sensitivityMenu.update(selected: monitor.settings.sensitivity)
         framingMenu.update(selected: monitor.settings.cameraFraming)
         alertDelayMenu.update(selected: monitor.settings.alertDelay)
@@ -169,8 +191,10 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem {
         case pauseItem: monitor.snapshot.phase != .awaitingCameraPermission
+        #if !APP_STORE
         case checkForUpdatesItem: updates.canCheckForUpdates
         case automaticUpdatesItem: updates.isAvailable
+        #endif
         default: true
         }
     }
@@ -196,6 +220,15 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         renderOptions(monitor.snapshot)
     }
 
+    @objc private func showAbout() {
+        AboutPanel.show()
+    }
+
+    @objc private func openPrivacyPolicy() {
+        NSWorkspace.shared.open(AppLinks.privacyPolicy)
+    }
+
+    #if !APP_STORE
     @objc private func checkForUpdates() {
         updates.checkForUpdates()
     }
@@ -204,6 +237,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         updates.automaticallyChecksForUpdates.toggle()
         renderOptions(monitor.snapshot)
     }
+    #endif
 
     @objc private func quit() {
         NSApp.terminate(nil)

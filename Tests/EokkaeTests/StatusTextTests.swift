@@ -23,6 +23,8 @@ struct StatusTextTests {
         menu.addItem(NSMenuItem(title: "카메라…", action: nil, keyEquivalent: "c"))
         menu.addItem(NSMenuItem(title: "통계…", action: nil, keyEquivalent: "s"))
         menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Eokkae 정보", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "개인정보 처리방침", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "업데이트 확인…", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "업데이트 자동 확인", action: nil, keyEquivalent: ""))
         menu.addItem(.separator())

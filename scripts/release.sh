@@ -26,7 +26,7 @@ fail() {
 }
 
 # A release is built from exactly what the tag names, so stray settings from the shell must not leak in.
-unset VERSION BUILD_NUMBER SPARKLE_FEED_URL SPARKLE_ALLOW_LOCAL_HTTP HARDENED_RUNTIME
+unset VERSION BUILD_NUMBER SPARKLE_FEED_URL SPARKLE_ALLOW_LOCAL_HTTP HARDENED_RUNTIME APP_STORE
 
 TAG=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
 [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] \

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- The Mac App Store takes only sandboxed apps (App Review guideline 2.4.5(i)). -->
+  <key>com.apple.security.app-sandbox</key>
+  <true/>
+  <!-- The sandbox blocks the camera without this. The App Store build uses no network, so it asks for none.
+       scripts/appstore.sh adds com.apple.application-identifier and com.apple.developer.team-identifier for the
+       upload, which the provisioning profile must match. -->
+  <key>com.apple.security.device.camera</key>
+  <true/>
+</dict>
+</plist>

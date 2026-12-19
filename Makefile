@@ -12,7 +12,7 @@ TEST_FLAGS = -Xswiftc -F$(TESTING_FRAMEWORKS) -Xlinker -F$(TESTING_FRAMEWORKS) \
 	-Xswiftc -plugin-path -Xswiftc $(TESTING_PLUGINS)
 endif
 
-.PHONY: build test app dmg release run install
+.PHONY: build test app dmg release appstore run install
 
 build:
 	swift build
@@ -25,12 +25,17 @@ app:
 
 # A DMG of the current commit in build/, signed ad hoc unless CODESIGN_IDENTITY names a Developer ID.
 dmg:
-	RELEASE=1 scripts/bundle.sh
+	APP_STORE=0 RELEASE=1 scripts/bundle.sh
 	scripts/dmg.sh
 
 # The DMG, update ZIP and appcast for the version tag at HEAD in build/release/. PUBLISH=1 also uploads them.
 release:
 	scripts/release.sh
+
+# The Mac App Store package (sandboxed, no Sparkle) for the version tag at HEAD in build/appstore/. Needs the
+# APP_STORE_* settings that scripts/appstore.sh lists; DRY_RUN=1 builds it unsigned, for checking only.
+appstore:
+	scripts/appstore.sh
 
 run: app
 	open $(APP)

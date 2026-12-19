@@ -1,3 +1,6 @@
+// The App Store updates the App Store build, and App Review forbids an app updating itself (guideline 2.4.5),
+// so that build (APP_STORE, see scripts/bundle.sh) leaves Sparkle out entirely.
+#if !APP_STORE
 import AppKit
 import Sparkle
 
@@ -60,3 +63,4 @@ extension UpdateController: SPUStandardUserDriverDelegate {
         }
     }
 }
+#endif
