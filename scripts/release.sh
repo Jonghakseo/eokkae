@@ -16,7 +16,6 @@ APP_NAME=Eokkae
 REPO=Jonghakseo/eokkae
 OUT=build/release
 SPARKLE_BIN=.build/artifacts/sparkle/Sparkle/bin
-MINIMUM_SYSTEM_VERSION=14.0
 
 fail() {
   echo "$*" >&2
@@ -35,10 +34,15 @@ if [[ -n "${NOTARY_PROFILE:-}" && "${CODESIGN_IDENTITY:-}" != "Developer ID Appl
 fi
 command -v gh >/dev/null || fail "Install the GitHub CLI first: brew install gh"
 gh auth status >/dev/null 2>&1 || fail "Sign in to GitHub first: gh auth login"
-if [[ ! -x "$SPARKLE_BIN/generate_appcast" ]]; then
+if [[ ! -x "$SPARKLE_BIN/sign_update" ]]; then
   swift package resolve >/dev/null
 fi
-[[ -x "$SPARKLE_BIN/generate_appcast" ]] || fail "Sparkle's tools are missing from $SPARKLE_BIN. Run: swift package resolve"
+[[ -x "$SPARKLE_BIN/sign_update" ]] || fail "Sparkle's tools are missing from $SPARKLE_BIN. Run: swift package resolve"
+# Updates signed with any other key would be refused by every installed copy.
+keychain_key=$("$SPARKLE_BIN/generate_keys" -p 2>/dev/null || true)
+[[ -n "$keychain_key" ]] || fail "No Sparkle signing key in this Mac's keychain. Import the backup: $SPARKLE_BIN/generate_keys -f <file>"
+[[ "$keychain_key" == "$(tr -d '[:space:]' < scripts/sparkle-public-key.txt)" ]] \
+  || fail "The keychain's Sparkle key ($keychain_key) does not match scripts/sparkle-public-key.txt."
 
 VERSION=${TAG#v}
 BUILD_NUMBER=$(scripts/version.sh build)
@@ -55,6 +59,7 @@ discard_partial_release() {
   fi
 }
 trap discard_partial_release EXIT
+trap 'exit 130' INT TERM
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
@@ -75,6 +80,11 @@ zip_app() {
 
 echo "Building $APP_NAME $VERSION ($BUILD_NUMBER)…" >&2
 RELEASE=1 VERSION=$VERSION BUILD_NUMBER=$BUILD_NUMBER scripts/bundle.sh >/dev/null
+for key_value in "CFBundleShortVersionString=$VERSION" "CFBundleVersion=$BUILD_NUMBER" "SUPublicEDKey=$keychain_key"; do
+  key=${key_value%%=*}
+  [[ "$(/usr/libexec/PlistBuddy -c "Print :$key" "$APP/Contents/Info.plist")" == "${key_value#*=}" ]] \
+    || fail "$APP has the wrong $key; expected ${key_value#*=}."
+done
 
 zip_app
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
@@ -90,25 +100,39 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun stapler staple "$OUT/$DMG_NAME"
 fi
 
-# generate_appcast signs the ZIP with the private key in the login keychain. macOS may ask to allow that.
-echo "Signing the update and writing appcast.xml (allow keychain access if macOS asks)…" >&2
-ARCHIVES=$(mktemp -d)
-cp "$OUT/$ZIP_NAME" "$ARCHIVES/"
-"$SPARKLE_BIN/generate_appcast" \
-  --download-url-prefix "https://github.com/$REPO/releases/download/$TAG/" \
-  --full-release-notes-url "https://github.com/$REPO/releases/tag/$TAG" \
-  --link "https://github.com/$REPO" \
-  --maximum-versions 1 \
-  "$ARCHIVES" >&2
-cp "$ARCHIVES/appcast.xml" "$OUT/appcast.xml"
-rm -rf "$ARCHIVES"
+# sign_update signs the ZIP with the private key in the login keychain. macOS may ask to allow that.
+echo "Signing the update (allow keychain access if macOS asks)…" >&2
+signature=$("$SPARKLE_BIN/sign_update" -p "$OUT/$ZIP_NAME")
+[[ "$signature" =~ ^[A-Za-z0-9+/=]{80,}$ ]] || fail "sign_update printed no signature: $signature"
+zip_size=$(stat -f %z "$OUT/$ZIP_NAME")
+MINIMUM_SYSTEM_VERSION=$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$APP/Contents/Info.plist")
+RELEASE_URL=https://github.com/$REPO/releases/tag/$TAG
+cat > "$OUT/appcast.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>$APP_NAME</title>
+    <link>https://github.com/$REPO</link>
+    <item>
+      <title>$APP_NAME $VERSION</title>
+      <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
+      <link>$RELEASE_URL</link>
+      <sparkle:version>$BUILD_NUMBER</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>$MINIMUM_SYSTEM_VERSION</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>$RELEASE_URL</sparkle:fullReleaseNotesLink>
+      <enclosure url="https://github.com/$REPO/releases/download/$TAG/$ZIP_NAME" length="$zip_size" type="application/octet-stream" sparkle:edSignature="$signature"/>
+    </item>
+  </channel>
+</rss>
+XML
+xmllint --noout "$OUT/appcast.xml" || fail "appcast.xml is not well-formed XML."
 
 appcast=$(cat "$OUT/appcast.xml")
-zip_size=$(stat -f %z "$OUT/$ZIP_NAME")
 for expected in \
   "url=\"https://github.com/$REPO/releases/download/$TAG/$ZIP_NAME\"" \
   "length=\"$zip_size\"" \
-  "sparkle:edSignature=\"" \
+  "sparkle:edSignature=\"$signature\"" \
   "<sparkle:version>$BUILD_NUMBER</sparkle:version>" \
   "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" \
   "<sparkle:minimumSystemVersion>$MINIMUM_SYSTEM_VERSION</sparkle:minimumSystemVersion>"; do
