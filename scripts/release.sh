@@ -16,6 +16,9 @@ APP_NAME=Eokkae
 REPO=Jonghakseo/eokkae
 OUT=build/release
 SPARKLE_BIN=.build/artifacts/sparkle/Sparkle/bin
+# Eokkae signs its updates with its own key, kept in the login keychain under this account, apart from any other
+# app's Sparkle key on the same Mac.
+SPARKLE_KEY_ACCOUNT=${SPARKLE_KEY_ACCOUNT:-eokkae}
 
 fail() {
   echo "$*" >&2
@@ -39,8 +42,8 @@ if [[ ! -x "$SPARKLE_BIN/sign_update" ]]; then
 fi
 [[ -x "$SPARKLE_BIN/sign_update" ]] || fail "Sparkle's tools are missing from $SPARKLE_BIN. Run: swift package resolve"
 # Updates signed with any other key would be refused by every installed copy.
-keychain_key=$("$SPARKLE_BIN/generate_keys" -p 2>/dev/null || true)
-[[ -n "$keychain_key" ]] || fail "No Sparkle signing key in this Mac's keychain. Import the backup: $SPARKLE_BIN/generate_keys -f <file>"
+keychain_key=$("$SPARKLE_BIN/generate_keys" --account "$SPARKLE_KEY_ACCOUNT" -p 2>/dev/null || true)
+[[ -n "$keychain_key" ]] || fail "No Sparkle signing key for account '$SPARKLE_KEY_ACCOUNT' in this Mac's keychain. Import the backup: $SPARKLE_BIN/generate_keys --account $SPARKLE_KEY_ACCOUNT -f <file>"
 [[ "$keychain_key" == "$(tr -d '[:space:]' < scripts/sparkle-public-key.txt)" ]] \
   || fail "The keychain's Sparkle key ($keychain_key) does not match scripts/sparkle-public-key.txt."
 
@@ -52,7 +55,13 @@ APP=build/$APP_NAME.app
 
 # Whatever stops the script half way leaves no files that look like a finished release.
 finished=0
+KEY_DIR=
 discard_partial_release() {
+  # Never leave the exported signing key behind, however the script ends.
+  if [[ -n "$KEY_DIR" ]]; then
+    rm -P "$KEY_DIR/key" 2>/dev/null || true
+    rm -rf "$KEY_DIR"
+  fi
   if [[ $finished != 1 ]]; then
     rm -rf "$OUT"
     echo "Stopped; removed the incomplete $OUT." >&2
@@ -100,9 +109,15 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun stapler staple "$OUT/$DMG_NAME"
 fi
 
-# sign_update signs the ZIP with the private key in the login keychain. macOS may ask to allow that.
-echo "Signing the update (allow keychain access if macOS asks)…" >&2
-signature=$("$SPARKLE_BIN/sign_update" -p "$OUT/$ZIP_NAME")
+# The key is read by generate_keys, which made it and so may read it without a keychain prompt, into a private
+# temporary file that sign_update uses and that is removed right after.
+KEY_DIR=$(mktemp -d)
+chmod 700 "$KEY_DIR"
+"$SPARKLE_BIN/generate_keys" --account "$SPARKLE_KEY_ACCOUNT" -x "$KEY_DIR/key" >/dev/null
+signature=$("$SPARKLE_BIN/sign_update" --ed-key-file "$KEY_DIR/key" -p "$OUT/$ZIP_NAME" || true)
+rm -P "$KEY_DIR/key" 2>/dev/null || rm -f "$KEY_DIR/key"
+rm -rf "$KEY_DIR"
+KEY_DIR=
 [[ "$signature" =~ ^[A-Za-z0-9+/=]{80,}$ ]] || fail "sign_update printed no signature: $signature"
 zip_size=$(stat -f %z "$OUT/$ZIP_NAME")
 MINIMUM_SYSTEM_VERSION=$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$APP/Contents/Info.plist")

@@ -128,15 +128,15 @@ PUBLISH=1 make release   # 태그를 push하고, 위 파일로 GitHub 릴리스�
 
 #### 업데이트 서명 키
 
-업데이트 파일은 EdDSA 키로 서명하고, 앱은 그 키로 서명된 업데이트만 설치해요. 개인키는 이 Mac의 로그인 키체인에만 있고, 공개키는 `scripts/sparkle-public-key.txt`에 있어요. `make release`가 키를 읽을 때 macOS가 키체인 접근을 물으면 허용하세요.
+업데이트 파일은 EdDSA 키로 서명하고, 앱은 그 키로 서명된 업데이트만 설치해요. 개인키는 이 Mac의 로그인 키체인에 `eokkae` 계정으로만 있고(같은 Mac의 다른 앱 키와 따로), 공개키는 `scripts/sparkle-public-key.txt`에 있어요.
 
 **개인키를 잃으면 이미 설치한 사람들에게 더는 업데이트를 보낼 수 없어요.** 꼭 백업해 두세요.
 
 ```sh
-.build/artifacts/sparkle/Sparkle/bin/generate_keys -x eokkae-sparkle-key   # 개인키를 파일로 내보내요
+.build/artifacts/sparkle/Sparkle/bin/generate_keys --account eokkae -x eokkae-sparkle-key   # 개인키를 파일로 내보내요
 # 파일을 비밀번호 관리자 같은 안전한 곳에 보관한 뒤 지우세요
 rm eokkae-sparkle-key
-# 다른 Mac에서 쓰려면: generate_keys -f eokkae-sparkle-key
+# 다른 Mac에서 쓰려면: generate_keys --account eokkae -f eokkae-sparkle-key
 ```
 
 #### Developer ID 서명과 공증
