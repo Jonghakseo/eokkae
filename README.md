@@ -43,8 +43,8 @@ Mac App Store판도 준비하고 있어요. 나오면 App Store에서 설치하�
 
 ### 앱 파일(DMG)로 설치
 
-1. [Releases](../../releases)에서 `Eokkae-버전.dmg`를 내려받아 열고, Eokkae를 Applications 폴더로 끌어다 놓으세요.
-2. 공증(notarization)을 받지 않은 빌드는 처음 열 때 macOS가 막아요. 시스템 설정 > 개인정보 보호 및 보안에서 **그래도 열기**를 눌러 주세요.
+1. [최신 릴리스](../../releases/latest)에서 `Eokkae-버전.dmg`를 내려받아 열고, Eokkae를 Applications 폴더로 끌어다 놓으세요.
+2. Applications 폴더에서 Eokkae를 열어요. Developer ID로 서명하고 Apple 공증을 받은 앱이라, 처음 열 때 뜨는 '인터넷에서 다운로드한 앱' 확인 창에서 **열기**를 누르면 돼요.
 3. 카메라 접근을 허용하면 카메라 창이 열려요. 카메라를 둘 자리에 놓고, 바르게 앉아 **보정**을 누른 뒤 5초간 그대로 있으세요.
 
 ### 소스에서 빌드
@@ -89,7 +89,7 @@ DMG판 이야기예요. 앱스토어판은 Mac App Store가 업데이트해요.
 - 하루에 한 번 새 버전이 있는지 확인하고, 있으면 설치할지 물어본 뒤 고르면 설치해요.
 - 다른 앱을 쓰는 중이면 창을 띄우지 않고, 메뉴 맨 위에 **새 버전 X.Y.Z 설치…**를 보여 주고 메뉴바 아이콘 오른쪽 위에 점을 찍어요. 그 항목을 누르면 설치 창이 떠요.
 - 메뉴의 **업데이트 확인…**으로 바로 확인할 수 있고, **업데이트 자동 확인**을 끄면 하루 한 번 확인도 멈춰요.
-- 지금 배포하는 앱은 임시(ad hoc) 서명이라, macOS가 업데이트한 앱을 다른 앱으로 여겨요. 그래서 업데이트할 때마다 카메라 권한을 다시 묻고, **로그인 시 실행**도 다시 켜야 할 수 있어요. Developer ID로 서명해 배포하면 해결돼요.
+- 배포하는 앱은 Developer ID로 서명하고 Apple 공증을 받아요. 그래서 업데이트한 뒤에도 카메라 권한과 **로그인 시 실행** 설정이 그대로 이어져요.
 
 ## 개인정보
 
@@ -131,10 +131,15 @@ make appstore  # 앱스토어 제출용 pkg를 build/appstore/에 만들어요(�
 - 각 파일의 `.sha256` 체크섬
 
 ```sh
-git tag -a v0.2.0 -m "Eokkae 0.2.0"
+# docs/releases/v0.2.1.md에 릴리스 노트(설치 방법, 바뀐 점)를 써서 커밋한 뒤
+git tag -a v0.2.1 -m "Eokkae 0.2.1"
+export CODESIGN_IDENTITY="Developer ID Application: 이름 (팀 ID)" NOTARY_PROFILE=eokkae-notary
 make release             # 만들기만 해요
 PUBLISH=1 make release   # 태그를 push하고, 위 파일로 GitHub 릴리스를 만들어요
 ```
+
+- `PUBLISH=1`은 공증받은 빌드만 올려요(아래 Developer ID 서명과 공증). 그래야 내려받은 사람이 바로 열 수 있어요.
+- 릴리스 페이지 본문은 태그 커밋의 `docs/releases/<태그>.md`를 써요. 파일이 없으면 GitHub가 커밋 목록으로 만들어요.
 
 앱의 버전은 태그에서, 빌드 번호는 커밋 수(`git rev-list --count HEAD`)에서 정해요. 태그가 없는 커밋에서 빌드하면 `0.2.0-dev`처럼 표시돼요.
 
@@ -157,11 +162,22 @@ rm eokkae-sparkle-key
 
 #### Developer ID 서명과 공증
 
-지금은 임시(ad hoc) 서명이라 처음 열 때 Gatekeeper 경고가 뜨고, 업데이트할 때마다 카메라 권한을 다시 물어요. Apple Developer Program의 Developer ID 인증서로 서명하고 공증을 받으면 둘 다 사라져요. 인증서를 키체인에 넣고 공증 자격 증명을 한 번 저장해 두면, `make release`가 앱과 Sparkle 구성요소를 서명하고 ZIP과 DMG를 공증·스테이플까지 해요.
+릴리스는 Apple Developer Program의 Developer ID 인증서로 서명하고 Apple 공증을 받아요. 그래서 처음부터 Gatekeeper를 통과해 바로 열리고, 업데이트해도 카메라 권한이 그대로예요. 인증서를 키체인에 넣고 공증 자격 증명을 한 번 저장해 두면, `make release`가 앱과 Sparkle 구성요소를 서명하고 ZIP과 DMG를 공증·스테이플까지 해요.
 
 ```sh
-xcrun notarytool store-credentials eokkae --apple-id <Apple ID> --team-id <팀 ID>
-CODESIGN_IDENTITY="Developer ID Application: 이름 (팀 ID)" NOTARY_PROFILE=eokkae make release
+# App Store Connect API 팀 키로 저장(사용자 및 액세스 > 통합 > App Store Connect API)
+xcrun notarytool store-credentials eokkae-notary --key <AuthKey_키ID.p8 경로> --key-id <키 ID> --issuer <발급자 ID>
+# 또는 Apple ID와 앱 암호로 저장
+xcrun notarytool store-credentials eokkae-notary --apple-id <Apple ID> --team-id <팀 ID>
+
+CODESIGN_IDENTITY="Developer ID Application: 이름 (팀 ID)" NOTARY_PROFILE=eokkae-notary make release
+```
+
+만든 DMG는 이렇게 확인해요. `spctl`이 `accepted`와 `source=Notarized Developer ID`를, `stapler`가 `The validate action worked!`를 보여 주면 돼요.
+
+```sh
+spctl -a -vv -t open --context context:primary-signature build/release/Eokkae-버전.dmg
+xcrun stapler validate build/release/Eokkae-버전.dmg
 ```
 
 ### 앱스토어판

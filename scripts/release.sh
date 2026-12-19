@@ -10,7 +10,9 @@
 #
 # Signing: ad hoc by default. With CODESIGN_IDENTITY set to a "Developer ID Application" identity the app is signed
 # for distribution, and with NOTARY_PROFILE (saved by `xcrun notarytool store-credentials`) the app and the DMG are
-# also notarized and stapled, so they open without a Gatekeeper warning.
+# also notarized and stapled, so they open without a Gatekeeper warning. PUBLISH=1 takes only such a notarized build.
+#
+# Release notes: docs/releases/<tag>.md when it exists (install steps and what changed), else GitHub's generated notes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -38,6 +40,10 @@ TAG=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
 [[ -z "$(git status --porcelain)" ]] || fail "Commit or stash local changes first, so the release matches the tag."
 if [[ -n "${NOTARY_PROFILE:-}" && "${CODESIGN_IDENTITY:-}" != "Developer ID Application"* ]]; then
   fail "Notarizing needs CODESIGN_IDENTITY set to a Developer ID Application identity."
+fi
+# macOS blocks a downloaded app that Apple has not notarized, so a public release must be one.
+if [[ "${PUBLISH:-0}" == 1 && -z "${NOTARY_PROFILE:-}" ]]; then
+  fail "PUBLISH=1 needs a notarized build: set CODESIGN_IDENTITY to a Developer ID Application identity and NOTARY_PROFILE."
 fi
 command -v gh >/dev/null || fail "Install the GitHub CLI first: brew install gh"
 gh auth status >/dev/null 2>&1 || fail "Sign in to GitHub first: gh auth login"
@@ -193,5 +199,7 @@ git fetch origin main || fail "Could not fetch origin main to check that $TAG is
 git merge-base --is-ancestor HEAD origin/main \
   || fail "$TAG is not on origin/main. Push main first (git push origin main), so the release matches main and the app's privacy policy link opens."
 git push origin "refs/tags/$TAG"
-gh release create "$TAG" "$OUT"/* --repo "$REPO" --verify-tag --title "$APP_NAME $VERSION" --generate-notes
+notes=(--generate-notes)
+[[ -f "docs/releases/$TAG.md" ]] && notes=(--notes-file "docs/releases/$TAG.md")
+gh release create "$TAG" "$OUT"/* --repo "$REPO" --verify-tag --title "$APP_NAME $VERSION" "${notes[@]}"
 echo "Published https://github.com/$REPO/releases/tag/$TAG"
