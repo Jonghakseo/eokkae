@@ -36,3 +36,8 @@ jobs:
 
       - name: Build app
         run: make app
+
+      # The App Store build compiles Sparkle out (APP_STORE); this keeps that code path compiling. Packaging it
+      # needs actool and signing, so CI stops at the compile.
+      - name: Compile App Store build
+        run: swift build -Xswiftc -DAPP_STORE

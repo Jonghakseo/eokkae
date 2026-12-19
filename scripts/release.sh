@@ -4,7 +4,9 @@
 #   Eokkae-X.Y.Z.zip  the update Sparkle downloads, signed with the EdDSA key in this Mac's login keychain
 #   appcast.xml       the feed the app checks (the app reads it from the latest GitHub release)
 #   *.sha256          checksums
-# Nothing leaves this Mac unless PUBLISH=1, which pushes the tag and creates the GitHub release with these files.
+# Nothing leaves this Mac unless PUBLISH=1, which pushes the tag and creates the GitHub release with these files,
+# once the tag is on origin/main and has no release yet. Either way the build number must top the published appcast's
+# (scripts/check-build-number.sh; SKIP_BUILD_NUMBER_CHECK=1 only when GitHub cannot be reached).
 #
 # Signing: ad hoc by default. With CODESIGN_IDENTITY set to a "Developer ID Application" identity the app is signed
 # for distribution, and with NOTARY_PROFILE (saved by `xcrun notarytool store-credentials`) the app and the DMG are
@@ -14,6 +16,8 @@ cd "$(dirname "$0")/.."
 
 APP_NAME=Eokkae
 REPO=Jonghakseo/eokkae
+# The feed every installed copy checks (scripts/bundle.sh writes it into the app).
+FEED_URL=https://github.com/$REPO/releases/latest/download/appcast.xml
 OUT=build/release
 SPARKLE_BIN=.build/artifacts/sparkle/Sparkle/bin
 # Eokkae signs its updates with its own key, kept in the login keychain under this account, apart from any other
@@ -26,7 +30,7 @@ fail() {
 }
 
 # A release is built from exactly what the tag names, so stray settings from the shell must not leak in.
-unset VERSION BUILD_NUMBER SPARKLE_FEED_URL SPARKLE_ALLOW_LOCAL_HTTP HARDENED_RUNTIME APP_STORE
+unset VERSION BUILD_NUMBER SPARKLE_FEED_URL SPARKLE_ALLOW_LOCAL_HTTP HARDENED_RUNTIME APP_STORE SWIFT_BUILD_FLAGS
 
 TAG=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
 [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] \
@@ -94,6 +98,16 @@ for key_value in "CFBundleShortVersionString=$VERSION" "CFBundleVersion=$BUILD_N
   [[ "$(/usr/libexec/PlistBuddy -c "Print :$key" "$APP/Contents/Info.plist")" == "${key_value#*=}" ]] \
     || fail "$APP has the wrong $key; expected ${key_value#*=}."
 done
+# Every copy has to find updates: Sparkle linked and embedded, the real feed, and no testing exceptions.
+grep -qF "@rpath/Sparkle.framework/" <<< "$(otool -L "$APP/Contents/MacOS/$APP_NAME")" || fail "$APP does not link Sparkle."
+[[ -d "$APP/Contents/Frameworks/Sparkle.framework" ]] || fail "$APP does not embed Sparkle.framework."
+[[ "$(/usr/libexec/PlistBuddy -c "Print :SUFeedURL" "$APP/Contents/Info.plist" 2>/dev/null)" == "$FEED_URL" ]] \
+  || fail "$APP does not check $FEED_URL for updates."
+! /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity" "$APP/Contents/Info.plist" >/dev/null 2>&1 \
+  || fail "$APP carries an App Transport Security exception, which is only for testing against a local feed."
+
+# Sparkle offers an update only to copies with a lower build number, so this one must top the published release.
+scripts/check-build-number.sh "$BUILD_NUMBER" "$FEED_URL" || fail "Stopped before making a release nobody would be offered."
 
 zip_app
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
@@ -171,6 +185,13 @@ fi
 origin=$(git remote get-url origin 2>/dev/null || true)
 [[ "$origin" =~ github\.com[:/]$REPO(\.git)?$ ]] \
   || fail "origin is '${origin:-unset}', not github.com/$REPO. Set it: git remote add origin https://github.com/$REPO.git"
+if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+  fail "A GitHub release for $TAG already exists. To replace it, delete it first: gh release delete $TAG --repo $REPO"
+fi
+# The app's privacy policy link opens docs/privacy.md on main, so what is released must be on main first.
+git fetch origin main || fail "Could not fetch origin main to check that $TAG is on it."
+git merge-base --is-ancestor HEAD origin/main \
+  || fail "$TAG is not on origin/main. Push main first (git push origin main), so the release matches main and the app's privacy policy link opens."
 git push origin "refs/tags/$TAG"
 gh release create "$TAG" "$OUT"/* --repo "$REPO" --verify-tag --title "$APP_NAME $VERSION" --generate-notes
 echo "Published https://github.com/$REPO/releases/tag/$TAG"

@@ -15,17 +15,20 @@ VERSION=$(scripts/version.sh display)
 BUILD_NUMBER=$(scripts/version.sh build)
 MINIMUM_SYSTEM_VERSION=14.0
 APP_STORE=${APP_STORE:-0}
+DEFAULT_FEED_URL=https://github.com/Jonghakseo/eokkae/releases/latest/download/appcast.xml
+
+# swift build hands the SDK to the linking clang as --sysroot, which clang does not read the SDK version from, so
+# the binary would record the deployment target (14.0) as the SDK it was built with. AppKit picks some of its
+# behaviour and look by that SDK version, and App Store Connect turns away builds made with an SDK older than it
+# requires; -isysroot makes the binary record the real one. Both variants get it, so they look and behave alike.
+SDK_PATH=$(xcrun --sdk macosx --show-sdk-path)
+SDK_FLAGS=(-Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -Xclang-linker -Xswiftc "$SDK_PATH")
 
 if [[ "$APP_STORE" == 1 ]]; then
   WORK=build/appstore
   # A scratch path of its own, so switching variants does not rebuild the other one from scratch.
   # -dead_strip_dylibs drops the load command for Sparkle, which the package still links but nothing uses.
-  BUILD_FLAGS=(--scratch-path .build/appstore -Xswiftc -DAPP_STORE -Xlinker -dead_strip_dylibs)
-  # swift build hands the SDK to the linking clang as --sysroot, which clang does not read the SDK version from, so
-  # the binary would record the deployment target (14.0) as the SDK it was built with. App Store Connect turns away
-  # builds made with an SDK older than it requires; -isysroot makes the binary record the real one.
-  SDK_PATH=$(xcrun --sdk macosx --show-sdk-path)
-  BUILD_FLAGS+=(-Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -Xclang-linker -Xswiftc "$SDK_PATH")
+  BUILD_FLAGS=(--scratch-path .build/appstore -Xswiftc -DAPP_STORE -Xlinker -dead_strip_dylibs "${SDK_FLAGS[@]}")
   ENTITLEMENTS=${APP_STORE_ENTITLEMENTS:-scripts/Eokkae-AppStore.entitlements}
   if [[ -n "${APP_STORE_PROFILE:-}" && ! -f "$APP_STORE_PROFILE" ]]; then
     echo "APP_STORE_PROFILE names no file: $APP_STORE_PROFILE" >&2
@@ -35,7 +38,18 @@ else
   WORK=build
   # Sparkle checks this feed for new versions. SPARKLE_FEED_URL replaces it (a local feed for testing), and an empty
   # SPARKLE_FEED_URL builds an app that never checks.
-  FEED_URL=${SPARKLE_FEED_URL-https://github.com/Jonghakseo/eokkae/releases/latest/download/appcast.xml}
+  FEED_URL=${SPARKLE_FEED_URL-$DEFAULT_FEED_URL}
+  # A build handed to others must check the real feed, over https only; the overrides are for testing on this Mac.
+  if [[ "${RELEASE:-0}" == 1 ]]; then
+    if [[ "${SPARKLE_ALLOW_LOCAL_HTTP:-0}" == 1 ]]; then
+      echo "RELEASE=1 refuses SPARKLE_ALLOW_LOCAL_HTTP=1, which is only for testing against a local feed. Unset it." >&2
+      exit 1
+    fi
+    if [[ "$FEED_URL" != "$DEFAULT_FEED_URL" ]]; then
+      echo "RELEASE=1 refuses SPARKLE_FEED_URL='$FEED_URL'; a release checks $DEFAULT_FEED_URL. Unset it." >&2
+      exit 1
+    fi
+  fi
   # Sparkle installs only updates signed by the private half of this key (see README, 배포).
   PUBLIC_ED_KEY=$(tr -d '[:space:]' < scripts/sparkle-public-key.txt)
   if [[ -z "$PUBLIC_ED_KEY" ]]; then
@@ -43,7 +57,7 @@ else
     exit 1
   fi
   # The app loads Sparkle.framework from Contents/Frameworks.
-  BUILD_FLAGS=(-Xlinker -rpath -Xlinker @executable_path/../Frameworks)
+  BUILD_FLAGS=(-Xlinker -rpath -Xlinker @executable_path/../Frameworks "${SDK_FLAGS[@]}")
 fi
 OUT=$WORK/$APP_NAME.app
 
@@ -164,18 +178,22 @@ if [[ "$APP_STORE" == 1 ]]; then
     --minimum-deployment-target "$MINIMUM_SYSTEM_VERSION" --app-icon AppIcon \
     --output-partial-info-plist "$WORK/AssetCatalog-Info.plist" --errors --warnings >/dev/null
   [[ -f "$OUT/Contents/Resources/Assets.car" ]] || { echo "actool made no Assets.car." >&2; exit 1; }
-  # swift build records the toolchain folders of this Mac as runtime search paths. They mean nothing on another Mac,
-  # and a store build should not carry them.
-  while IFS= read -r rpath; do
-    install_name_tool -delete_rpath "$rpath" "$OUT/Contents/MacOS/$APP_NAME" 2>/dev/null
-  done < <(otool -l "$OUT/Contents/MacOS/$APP_NAME" | awk '$1 == "path" && $2 ~ /^\/(Applications|Library|var|Users|private)\// { print $2 }')
   if [[ -n "${APP_STORE_PROFILE:-}" ]]; then
     cp "$APP_STORE_PROFILE" "$OUT/Contents/embedded.provisionprofile"
   fi
 fi
 
+# swift build records the toolchain folders of this Mac as runtime search paths. They mean nothing on another Mac,
+# and a build handed to others should not carry them. @executable_path/../Frameworks, where the DMG build finds
+# Sparkle, stays.
+while IFS= read -r rpath; do
+  install_name_tool -delete_rpath "$rpath" "$OUT/Contents/MacOS/$APP_NAME" 2>/dev/null
+done < <(otool -l "$OUT/Contents/MacOS/$APP_NAME" | awk '$1 == "path" && $2 ~ /^\/(Applications|Library|var|Users|private)\// { print $2 }')
+
 # MIT asks for the license to travel with every copy.
 cp LICENSE "$OUT/Contents/Resources/LICENSE.txt"
+# The privacy manifest: no tracking, no data collected, and why the app reads the APIs Apple asks a reason for.
+cp scripts/PrivacyInfo.xcprivacy "$OUT/Contents/Resources/PrivacyInfo.xcprivacy"
 
 # Signing:
 # - CODESIGN_IDENTITY: that identity. A "Developer ID Application" identity also gets the hardened runtime, a secure

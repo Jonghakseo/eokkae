@@ -23,10 +23,12 @@ test:
 app:
 	scripts/bundle.sh
 
-# A DMG of the current commit in build/, signed ad hoc unless CODESIGN_IDENTITY names a Developer ID.
+# A DMG of the current commit in build/, signed ad hoc unless CODESIGN_IDENTITY names a Developer ID. Settings meant
+# for testing (a local feed, a forced version, extra build flags) are left out, so the DMG is what a release ships.
 dmg:
-	APP_STORE=0 RELEASE=1 scripts/bundle.sh
-	scripts/dmg.sh
+	env -u SPARKLE_FEED_URL -u SPARKLE_ALLOW_LOCAL_HTTP -u VERSION -u BUILD_NUMBER -u SWIFT_BUILD_FLAGS \
+		APP_STORE=0 RELEASE=1 scripts/bundle.sh
+	env -u VERSION scripts/dmg.sh
 
 # The DMG, update ZIP and appcast for the version tag at HEAD in build/release/. PUBLISH=1 also uploads them.
 release:

@@ -28,7 +28,7 @@ fail() {
 
 # The package is built from exactly what the tag names, so stray settings from the shell must not leak in.
 unset VERSION BUILD_NUMBER SPARKLE_FEED_URL SPARKLE_ALLOW_LOCAL_HTTP HARDENED_RUNTIME CODESIGN_IDENTITY RELEASE \
-  APP_STORE_ENTITLEMENTS
+  APP_STORE_ENTITLEMENTS SWIFT_BUILD_FLAGS
 
 if [[ "$DRY_RUN" != 1 ]]; then
   missing=()
