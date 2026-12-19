@@ -33,11 +33,6 @@ final class SettingsStore {
         return settings
     }
 
-    func importIfEmpty(from legacy: UserDefaults) {
-        guard defaults.data(forKey: Self.key) == nil, let data = legacy.data(forKey: Self.key) else { return }
-        defaults.set(data, forKey: Self.key)
-    }
-
     func save(_ settings: MonitorSettings) {
         guard let data = try? JSONEncoder().encode(settings) else { return }
         defaults.set(data, forKey: Self.key)

@@ -11,18 +11,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cameraWindow: CameraWindowController?
     private var wasCalibrated = true
     private var powerObserver: SystemPowerObserver?
+    #if !APP_STORE
+    private var updates: UpdateController?
+    #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let settingsStore = SettingsStore.forCurrentRun()
-        LegacyDataMigration.run(settingsStore: settingsStore)
         let historyStore = FileHistoryStore(directory: FileHistoryStore.defaultDirectory())
         let monitor = PostureMonitor(settingsStore: settingsStore, recorder: PostureRecorder(store: historyStore))
         let cameraWindow = CameraWindowController(monitor: monitor)
+        let statsWindow = StatsWindowController(store: historyStore)
+        #if APP_STORE
+        statusBar = StatusBarController(monitor: monitor, statsWindow: statsWindow, cameraWindow: cameraWindow)
+        #else
+        let updates = UpdateController()
+        self.updates = updates
         statusBar = StatusBarController(
             monitor: monitor,
-            statsWindow: StatsWindowController(store: historyStore),
-            cameraWindow: cameraWindow
+            statsWindow: statsWindow,
+            cameraWindow: cameraWindow,
+            updates: updates
         )
+        #endif
         let alertBanner = AlertBannerController(monitor: monitor)
         self.alertBanner = alertBanner
         statusBar?.onBannerSizeChange = { [weak alertBanner] in alertBanner?.applyBannerSize() }

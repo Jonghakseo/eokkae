@@ -11,6 +11,7 @@ struct StatusTextTests {
         let menu = NSMenu()
         let statusLine = NSMenuItem()
         menu.addItem(statusLine)
+        menu.addItem(NSMenuItem(title: "새 버전 10.10.10 설치…", action: nil, keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "보정 (5초간 바른 자세 유지)", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "일시정지", action: nil, keyEquivalent: ""))
@@ -22,6 +23,11 @@ struct StatusTextTests {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "카메라…", action: nil, keyEquivalent: "c"))
         menu.addItem(NSMenuItem(title: "통계…", action: nil, keyEquivalent: "s"))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Eokkae 정보", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "개인정보 처리방침", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "업데이트 확인…", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "업데이트 자동 확인", action: nil, keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "로그인 시 실행", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "종료", action: nil, keyEquivalent: "q"))
@@ -55,6 +61,16 @@ struct StatusTextTests {
         #expect(waiting == "카메라 권한을 기다리는 중이에요")
         let denied = StatusText.line(for: MonitorSnapshot(phase: .cameraPermissionDenied, isCalibrated: true, sittingMinutes: 30))
         #expect(denied == "카메라 권한이 필요해요 · 개인정보 보호 및 보안 > 카메라")
+    }
+
+    @Test func theUpdateDotKeepsTheIconSizeAndKind() {
+        for key in [StatusIcon.Key.paused, .cameraUnavailable, .personNotVisible, .calibrating, .good, .issue] {
+            let plain = StatusIcon.image(for: key)
+            let badged = StatusIcon.image(for: key, badged: true)
+            #expect(badged.isTemplate == plain.isTemplate)
+            #expect(badged.size.width >= 18 && badged.size.height >= 18)
+            #expect(StatusIcon.image(for: key, badged: false).size == plain.size)
+        }
     }
 
     @Test func cameraPermissionPhasesUseTheCameraIcon() {
