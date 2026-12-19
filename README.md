@@ -1,122 +1,119 @@
-> 이 저장소는 [mantis-shrimp](https://github.com/veelenga/mantis-shrimp)를 바탕으로 한 Eokkae(어깨)입니다.
-
 <div align="center">
-  <img src="docs/icon.png" width="128" alt="MantisShrimp icon">
-  <h1>MantisShrimp</h1>
-  <p><strong>Don't be a shrimp.</strong></p>
-  <p>A quiet menu bar app that watches your posture through the Mac camera and nudges you when it slips.</p>
-  <p>Everything runs on your Mac. No frames are stored or sent anywhere.</p>
-  <p><a href="https://veelenga.github.io/mantis-shrimp/">Website</a></p>
+  <img src="docs/icon.png" width="128" alt="Eokkae 아이콘">
+  <h1>Eokkae (어깨)</h1>
+  <p><strong>거북목이 되기 전에, 어깨가 먼저 알려 줘요.</strong></p>
+  <p>Mac 카메라로 자세를 지켜보다가 거북목이나 구부정한 자세가 이어지면 소리와 배너로 알려 주는 메뉴바 앱이에요.</p>
+  <p>모든 분석은 이 Mac 안에서만 하고, 영상은 저장하거나 어디로도 보내지 않아요.</p>
 </div>
 
-## What it detects
+> Eokkae는 자세 습관을 돕는 도구이며 의료기기가 아니에요. 질병의 진단·치료·예방 용도로 쓰지 말고, 통증이 있으면 전문가와 상담하세요.
 
-Measured against your own calibrated baseline. Distance to the camera does not matter.
+## 무엇을 알려 주나요
 
-### Head position
+처음에 저장한 **내 바른 자세(기준 자세)**와 비교해서 판정해요. 길이는 어깨 폭에 대한 비율로 재서, 카메라와의 거리가 달라도 결과가 같아요.
 
-<p>
-  <img src="docs/demos/head-tilted-left.gif" width="32%" alt="Head tilted left">
-  <img src="docs/demos/head-tilted-right.gif" width="32%" alt="Head tilted right">
-  <img src="docs/demos/head-forward.gif" width="32%" alt="Head forward">
-</p>
+- **거북목 (머리 앞으로)**: 얼굴이 기준보다 화면에 가까워지거나 고개가 숙여졌어요.
+- **구부정함 (머리 처짐)**: 머리가 어깨 쪽으로 내려앉았어요.
+- **고개 기울어짐**: 고개가 왼쪽이나 오른쪽으로 기울었어요.
+- **어깨 올라감**: 한쪽 어깨가 다른 쪽보다 올라갔어요.
+- **화면 쪽으로 기울어짐**: 상반신 전체가 화면으로 다가갔어요.
 
-1. **Tilted left**: the head leans to the left.
-2. **Tilted right**: the head leans to the right.
-3. **Forward**: the head pushes toward the screen, or the chin drops.
+카메라는 정면이든, 조금 옆이든, 낮은 곳이든 괜찮아요. 둔 자리에서 보정하면 그 각도가 기준이 돼요.
 
-### Shoulder position
+## 이렇게 알려 줘요
 
-<p>
-  <img src="docs/demos/shoulder-raised-left.gif" width="32%" alt="Left shoulder raised">
-  <img src="docs/demos/shoulder-raised-right.gif" width="32%" alt="Right shoulder raised">
-</p>
+<p align="center"><img src="docs/figures.png" width="200" alt="메뉴바 아이콘: 바른 자세(초록)와 거북목(주황)"></p>
 
-1. **Left shoulder raised**: the left shoulder sits higher than the right.
-2. **Right shoulder raised**: the right shoulder sits higher than the left.
+- **메뉴바 아이콘**: 바른 자세면 곧은 실루엣(초록), 문제가 있으면 머리가 앞으로 나온 실루엣(주황), 사람이 안 보이면 흑백이에요.
+- **경고 배너**: 문제 자세가 10초 넘게 이어지면 문제로 세고, 정해 둔 시간(기본 1분)만큼 쌓이면 화면 위에 배너가 떠요.
+  - 실시간 카메라 화면 위에 지금 자세를 점과 선으로, 보정할 때 자세를 흰 점선으로 겹쳐 보여 줘요.
+  - "머리가 기준보다 18% 화면에 가까워요 · 턱을 당기고 머리를 뒤로 빼세요"처럼 무엇이 얼마나 벗어났는지 알려 줘요.
+  - 배너를 클릭하면 5분 동안 알림을 꺼요.
+- **거북목 알림음**: 거북목이나 구부정함 경고가 뜨면 고른 효과음이 울리고, 이어지면 1분마다 다시 울려요.
+- **칭찬**: 경고 중에 자세를 고치면 배너가 초록으로 바뀌며 "잘하셨어요!"를 보여 주고 사라져요.
+- **오래 앉아 있을 때**: 2분 넘게 쉬지 않고 50분 앉아 있으면 일어나라고 알려 줘요.
 
-### Body position
+## 설치
 
-1. **Slouching**: the head sinks toward the shoulders.
-2. **Leaning in**: your whole upper body moves toward the screen.
+### 앱 파일(DMG)로 설치
 
-## Install
+1. [Releases](../../releases)에서 `Eokkae-버전.dmg`를 내려받아 열고, Eokkae를 Applications 폴더로 끌어다 놓으세요.
+2. 공증(notarization)을 받지 않은 빌드는 처음 열 때 macOS가 막아요. 시스템 설정 > 개인정보 보호 및 보안에서 **그래도 열기**를 눌러 주세요.
+3. 카메라 접근을 허용하면 카메라 창이 열려요. 카메라를 둘 자리에 놓고, 바르게 앉아 **보정**을 누른 뒤 5초간 그대로 있으세요.
 
-With Homebrew, which builds the app on your Mac:
+### 소스에서 빌드
 
-```sh
-brew install veelenga/tap/mantis-shrimp
-brew services start mantis-shrimp
-```
-
-The second command starts the app now and at every login, so leave the app's own **Launch at login** off. After an update, or if you quit the app, run `brew services restart mantis-shrimp`. To find the app in Spotlight, link it into your Applications folder:
+macOS 14 이상과 Swift 5.10 이상의 명령줄 도구가 필요해요. Xcode는 없어도 돼요.
 
 ```sh
-ln -sf "$(brew --prefix mantis-shrimp)/MantisShrimp.app" ~/Applications/
+git clone <이 저장소 주소> eokkae
+cd eokkae
+make install   # 빌드해서 ~/Applications에 복사하고 실행해요
 ```
 
-Or download the DMG from the [latest release](https://github.com/veelenga/mantis-shrimp/releases/latest). The app is not notarized, so macOS blocks the first launch. Open System Settings, Privacy & Security, and click **Open Anyway**.
+키체인에 Apple Development 인증서가 있으면 그걸로 서명해서, 다시 빌드해도 카메라 권한을 다시 묻지 않아요. 인증서가 없으면 임시(ad hoc) 서명이라 빌드할 때마다 권한을 다시 물어요.
 
-Either way, allow camera access on first launch, then choose **Calibrate** while sitting well. The app is signed ad hoc, so macOS asks for camera access again after each update.
+## 메뉴
 
-## Usage
-
-### Alerts
-
-- The menu bar figure is green when posture is good, orange when it is off, white when nobody is in frame.
-- An issue counts after 10 seconds and clears 2 seconds after you fix it.
-- One minute of bad posture within three minutes shows an orange banner. Click it to snooze for 5 minutes.
-- After 50 minutes without a 2 minute break, a banner asks you to stand up.
-- When the alert is about turtle neck (head forward or slouching), the **Turtle neck sound** plays, then again every minute while it lasts. Pick the sound or turn it off in the menu.
-- **배너 크기** (작게 / 보통 / 크게) sets how big the alert banner is. 보통 is the default; 크게 is the original size. Picking one shows a sample banner for 3 seconds.
-
-### First calibration
-
-Nothing is judged until you calibrate. On first launch, and whenever the current camera view has no baseline, the Camera window opens with a short guide: put the camera where it will stay (front, slightly to the side, or low all work), sit well, click **Calibrate** and hold still for 5 seconds. Recalibrate when you move the camera.
-
-### Menu options
-
-| Item | What it does |
+| 항목 | 하는 일 |
 | --- | --- |
-| Calibrate | Saves your good posture as the baseline |
-| Pause / Resume | Stops and restarts monitoring |
-| Sensitivity | How strict detection is |
-| Alert after | 30 seconds, 1 minute (default), 2 minutes, 5 minutes, or Off; the window is three times the delay |
-| Camera view | Portrait (default, sees furthest down) or Landscape (wide 4:3); each keeps its own calibration |
-| Camera… | Live frame with detected points and numbers against their limits |
-| Statistics… | Time in good posture today, over 7 days or 30 days |
-| Launch at login | Start the app when you log in |
+| 보정 (5초간 바른 자세 유지) | 지금 자세를 기준 자세로 저장해요. 카메라를 옮기면 다시 보정하세요. |
+| 일시정지 / 다시 시작 | 감시를 멈추거나 다시 시작해요. |
+| 판정 기준 | 느슨하게 / 보통(기본) / 엄격하게 중에서 얼마나 깐깐하게 볼지 정해요. |
+| 알림까지 | 끄기 / 30초 / 1분(기본) / 2분 / 5분. 그 세 배 시간 안에 문제 자세가 이만큼 쌓이면 알려요. |
+| 거북목 알림음 | macOS 기본 효과음 중에 고르거나 꺼요. 고르면 미리 들려줘요. |
+| 배너 크기 | 작게 / 보통(기본) / 크게. 고르면 3초간 미리 보여 줘요. |
+| 카메라 화면 | 세로(아래까지 보임, 기본) / 가로(넓게). 화면마다 기준 자세를 따로 저장해요. |
+| 카메라… | 실시간 화면과 측정값, 한도를 보여 줘요. |
+| 통계… | 오늘·7일·30일 동안 바른 자세 / 안 좋은 자세 / 부재중 시간을 보여 줘요. |
+| 로그인 시 실행 | 로그인할 때 앱을 켜요. |
 
-Escape or Cmd+W closes the Camera and Statistics windows.
+## 통계
 
-### Battery
+하루를 5분 칸으로 나눠 바른 자세(초록), 안 좋은 자세(주황), 부재중(회색)으로 칠한 타임라인과, 시간대별 누적 막대, 문제 자세별 시간을 보여 줘요. 부재중은 자리를 비웠거나 어깨가 화면에 안 보인 시간이에요. **통계 복사**를 누르면 같은 내용을 Markdown 표로 클립보드에 담아요.
 
-The camera runs at its lowest frame rate and posture is checked once per second, every two seconds when nobody is there or Low Power Mode is on.
-It stops while the screen is asleep or locked.
+## 개인정보
 
-### History
+- 카메라 영상은 Apple Vision으로 이 Mac에서만 분석하고, 저장하거나 전송하지 않아요. 네트워크를 쓰는 코드가 없어요.
+- 저장하는 것은 두 가지뿐이고 모두 이 Mac 안에 있어요.
+  - 설정과 기준 자세(어깨·눈·코·귀의 위치 비율): `defaults read dev.nookpi.eokkae`
+  - 1분마다 한 줄씩 쌓는 자세 기록: `~/Library/Application Support/Eokkae/history/`
+- 통계 창의 **초기화…**로 기록을 지울 수 있어요.
 
-One JSON line per minute in `~/Library/Application Support/MantisShrimp/history/`.
+## 배터리
 
-## Development
+카메라는 가장 낮은 프레임 속도로 켜 두고, 자세는 1초에 한 번 확인해요. 1분 넘게 사람이 없거나 저전력 모드면 2초에 한 번 확인해요. 경고 배너가 떠 있는 동안은 썸네일이 부드럽도록 0.5초에 한 번(저전력 모드면 1초) 확인해요. 화면이 잠기거나 잠들면 멈춰요.
+
+## 개발
 
 ```sh
 make build
 make test
-make run
-make install   # builds, copies to ~/Applications and opens the app
+make install   # 빌드해서 ~/Applications에 복사하고 실행
+make dmg       # 배포용 DMG를 build/에 만들어요(임시 서명)
 ```
 
-`make app` signs with your Apple Development identity when the keychain has one, so macOS keeps the camera permission across rebuilds. Set `CODESIGN_IDENTITY` to choose another; without any identity it signs ad hoc and macOS asks for the camera again after each build.
+- `open ~/Applications/Eokkae.app --args --preview-alert`: 판정과 상관없이 경고 배너와 칭찬을 소리 없이 시연해요.
+- `EOKKAE_HISTORY_DIR=/tmp/check build/Eokkae.app/Contents/MacOS/Eokkae`: 다른 기록 폴더와 별도 설정으로 실행해서, 실제 기록과 설정을 건드리지 않고 확인할 수 있어요.
 
-Needs the macOS command line tools with Swift 5.10 or later. Xcode is not needed.
+### 배포
 
-To release, tag a version and push the tag:
+버전 태그를 단 커밋에서 `make release`를 실행하면 `build/`에 DMG와 체크섬을 만들고, 올리는 명령을 알려 줘요.
 
 ```sh
-git tag v0.2.0 && git push origin v0.2.0
+git tag -a v0.2.0 -m "Eokkae 0.2.0"
+make release
 ```
 
-CI runs the tests, builds the DMG, publishes a GitHub release and updates the Homebrew formula in [veelenga/homebrew-tap](https://github.com/veelenga/homebrew-tap).
+Gatekeeper 경고 없이 열리게 하려면 Apple Developer Program의 Developer ID 인증서로 서명하고 공증을 받아야 해요. 인증서를 키체인에 넣고 공증 자격 증명을 한 번 저장해 두면, `make release`가 서명·공증·스테이플까지 해요.
 
-Released under the [MIT license](LICENSE).
+```sh
+xcrun notarytool store-credentials eokkae --apple-id <Apple ID> --team-id <팀 ID>
+CODESIGN_IDENTITY="Developer ID Application: 이름 (팀 ID)" NOTARY_PROFILE=eokkae make release
+```
+
+## 만든 사람과 라이선스
+
+Eokkae는 Vitalii Elenhaupt의 [MantisShrimp](https://github.com/veelenga/mantis-shrimp)를 바탕으로 만들었어요. 한국어 화면, 거북목 알림음, 카메라가 들어간 경고 배너와 칭찬, 하루 통계, 새 아이콘 등을 더했어요. 원작자와 제휴하거나 원작자가 보증하는 프로젝트는 아니에요.
+
+[MIT 라이선스](LICENSE)를 따라요.

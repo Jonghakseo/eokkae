@@ -12,7 +12,7 @@ TEST_FLAGS = -Xswiftc -F$(TESTING_FRAMEWORKS) -Xlinker -F$(TESTING_FRAMEWORKS) \
 	-Xswiftc -plugin-path -Xswiftc $(TESTING_PLUGINS)
 endif
 
-.PHONY: build test app dmg run install
+.PHONY: build test app dmg release run install
 
 build:
 	swift build
@@ -23,8 +23,13 @@ test:
 app:
 	scripts/bundle.sh
 
-dmg: app
+# A DMG to hand to others: signed ad hoc unless CODESIGN_IDENTITY names a Developer ID (see scripts/release.sh).
+dmg:
+	RELEASE=1 scripts/bundle.sh
 	scripts/dmg.sh
+
+release:
+	scripts/release.sh
 
 run: app
 	open $(APP)

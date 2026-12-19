@@ -14,7 +14,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let settingsStore = SettingsStore.forCurrentRun()
-        LegacyDataMigration.run(settingsStore: settingsStore)
         let historyStore = FileHistoryStore(directory: FileHistoryStore.defaultDirectory())
         let monitor = PostureMonitor(settingsStore: settingsStore, recorder: PostureRecorder(store: historyStore))
         let cameraWindow = CameraWindowController(monitor: monitor)
