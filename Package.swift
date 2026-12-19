@@ -6,9 +6,9 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "PostureCore"),
-        .target(name: "ShrimpArt"),
-        .executableTarget(name: "Eokkae", dependencies: ["PostureCore", "ShrimpArt"]),
-        .executableTarget(name: "ShrimpIconTool", dependencies: ["ShrimpArt"]),
+        .target(name: "EokkaeArt"),
+        .executableTarget(name: "Eokkae", dependencies: ["PostureCore", "EokkaeArt"]),
+        .executableTarget(name: "EokkaeIconTool", dependencies: ["EokkaeArt"]),
         .testTarget(name: "PostureCoreTests", dependencies: ["PostureCore"]),
         .testTarget(name: "EokkaeTests", dependencies: ["Eokkae", "PostureCore"]),
     ]

@@ -14,7 +14,7 @@ ICONSET=build/AppIcon.iconset
 rm -rf "$OUT" "$ICONSET"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$OUT/Contents/MacOS/$APP_NAME"
-"$BIN_DIR/ShrimpIconTool" "$ICONSET"
+"$BIN_DIR/EokkaeIconTool" "$ICONSET"
 iconutil -c icns "$ICONSET" -o "$OUT/Contents/Resources/AppIcon.icns"
 
 cat > "$OUT/Contents/Info.plist" <<PLIST

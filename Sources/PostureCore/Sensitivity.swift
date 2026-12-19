@@ -9,15 +9,15 @@ public enum Sensitivity: String, CaseIterable, Codable {
 
     public var title: String {
         switch self {
-        case .low: "낮음"
+        case .low: "느슨하게 (확실히 나쁠 때만)"
         case .medium: "보통"
-        case .high: "높음"
+        case .high: "엄격하게 (조금만 흐트러져도)"
         }
     }
 
-    private static let lowToleranceFactor = 1.5
-    private static let mediumToleranceFactor = 1.0
-    private static let highToleranceFactor = 0.7
+    private static let lowToleranceFactor = 2.0
+    private static let mediumToleranceFactor = 1.4
+    private static let highToleranceFactor = 1.0
 
     private var toleranceFactor: Double {
         switch self {

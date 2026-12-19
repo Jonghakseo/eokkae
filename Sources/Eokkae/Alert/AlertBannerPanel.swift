@@ -1,5 +1,5 @@
 import AppKit
-import ShrimpArt
+import EokkaeArt
 
 @MainActor
 final class AlertBannerPanel {
@@ -40,7 +40,7 @@ final class AlertBannerPanel {
         configureSubviews()
     }
 
-    /// With `showsCamera` the live camera thumbnail takes the shrimp icon's place.
+    /// With `showsCamera` the live camera thumbnail takes the posture icon's place.
     /// `tint` colors the background: orange for an alert, green for praise.
     func show(_ text: AlertText, showsCamera: Bool, tint: PostureTint = .issue) {
         let isFading = cancelFade()
@@ -51,7 +51,7 @@ final class AlertBannerPanel {
         content.layer?.backgroundColor = tint.color.cgColor
         message.stringValue = text.message
         hint.stringValue = text.hint
-        icon.image = NSImage.shrimpGlyph(pose: text.pose, size: NSSize(width: Self.iconSize, height: Self.iconSize), color: .white)
+        icon.image = NSImage.postureGlyph(pose: text.pose, size: NSSize(width: Self.iconSize, height: Self.iconSize), color: .white)
         icon.isHidden = showsCamera
         camera.isHidden = !showsCamera
         let textWidth = showsCamera ? Self.maxTextWidthBesideCamera : Self.maxTextWidth

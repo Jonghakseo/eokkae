@@ -1,6 +1,6 @@
 import AppKit
 import PostureCore
-import ShrimpArt
+import EokkaeArt
 
 enum StatusIcon {
     enum Key: Equatable {
@@ -29,17 +29,17 @@ enum StatusIcon {
 
     static func image(for key: Key) -> NSImage {
         switch key {
-        case .paused: shrimp(.tall, color: .labelColor.withAlphaComponent(pausedAlpha), template: true)
+        case .paused: figure(.upright, color: .labelColor.withAlphaComponent(pausedAlpha), template: true)
         case .cameraUnavailable: symbol("video.slash")
-        case .personNotVisible: shrimp(.tall, color: .labelColor, template: true)
+        case .personNotVisible: figure(.upright, color: .labelColor, template: true)
         case .calibrating: symbol("scope")
-        case .good: shrimp(.tall, color: PostureTint.good.color, template: false)
-        case .issue: shrimp(.curled, color: PostureTint.issue.color, template: false)
+        case .good: figure(.upright, color: PostureTint.good.color, template: false)
+        case .issue: figure(.turtle, color: PostureTint.issue.color, template: false)
         }
     }
 
-    private static func shrimp(_ pose: ShrimpShape.Pose, color: NSColor, template: Bool) -> NSImage {
-        let image = NSImage.shrimpGlyph(pose: pose, size: glyphSize, color: color, inset: glyphInset)
+    private static func figure(_ pose: PostureFigure.Pose, color: NSColor, template: Bool) -> NSImage {
+        let image = NSImage.postureGlyph(pose: pose, size: glyphSize, color: color, inset: glyphInset)
         image.isTemplate = template
         return image
     }

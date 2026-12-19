@@ -1,6 +1,6 @@
 import Foundation
 import ImageIO
-import ShrimpArt
+import EokkaeArt
 import UniformTypeIdentifiers
 
 private let pointSizes = [16, 32, 128, 256, 512]
@@ -31,8 +31,8 @@ private func writeIconset(to output: URL) throws {
     for points in pointSizes {
         for scale in scales {
             let pixels = points * scale
-            guard let image = ShrimpAppIcon.render(size: pixels) else {
-                fail("ShrimpIconTool: failed to render \(pixels)x\(pixels) icon", code: renderFailureExitCode)
+            guard let image = EokkaeAppIcon.render(size: pixels) else {
+                fail("EokkaeIconTool: failed to render \(pixels)x\(pixels) icon", code: renderFailureExitCode)
             }
             try write(image, to: output.appendingPathComponent(fileName(points: points, scale: scale)))
         }
@@ -40,7 +40,7 @@ private func writeIconset(to output: URL) throws {
 }
 
 guard CommandLine.arguments.count == 2 else {
-    fail("usage: ShrimpIconTool <output.iconset>", code: usageExitCode)
+    fail("usage: EokkaeIconTool <output.iconset>", code: usageExitCode)
 }
 
 try writeIconset(to: URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true))

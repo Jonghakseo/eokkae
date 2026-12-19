@@ -1,17 +1,14 @@
 import CoreGraphics
 
-public enum ShrimpAppIcon {
+public enum EokkaeAppIcon {
     private static let squareInset: CGFloat = 0.1
     private static let cornerRatio: CGFloat = 0.225
-    private static let shrimpInset: CGFloat = 0.13
-    private static let topColor = CGColor(red: 0.10, green: 0.16, blue: 0.30, alpha: 1)
-    private static let bottomColor = CGColor(red: 0.04, green: 0.06, blue: 0.14, alpha: 1)
-    private static let palette = ShrimpShape.Palette(
-        body: CGColor(red: 0.24, green: 0.72, blue: 0.50, alpha: 1),
-        shade: CGColor(red: 0.12, green: 0.50, blue: 0.36, alpha: 1),
-        accent: CGColor(red: 1.0, green: 0.45, blue: 0.30, alpha: 1),
-        eye: CGColor(red: 0.06, green: 0.09, blue: 0.14, alpha: 1),
-        eyeRing: CGColor(red: 0.55, green: 0.93, blue: 0.85, alpha: 1)
+    private static let figureInset: CGFloat = 0.08
+    private static let topColor = CGColor(red: 0.16, green: 0.24, blue: 0.42, alpha: 1)
+    private static let bottomColor = CGColor(red: 0.06, green: 0.10, blue: 0.22, alpha: 1)
+    private static let palette = PostureFigure.Palette(
+        body: CGColor(red: 0.93, green: 0.95, blue: 0.98, alpha: 1),
+        accent: CGColor(red: 1.0, green: 0.62, blue: 0.30, alpha: 1)
     )
 
     private struct Shadow {
@@ -29,7 +26,7 @@ public enum ShrimpAppIcon {
     }
 
     private static let plateShadow = Shadow(offsetRatio: 0.012, blurRatio: 0.03, alpha: 0.35)
-    private static let shrimpShadow = Shadow(offsetRatio: 0.015, blurRatio: 0.035, alpha: 0.4)
+    private static let figureShadow = Shadow(offsetRatio: 0.015, blurRatio: 0.035, alpha: 0.4)
     private static let colorSpace = CGColorSpaceCreateDeviceRGB()
 
     public static func render(size: Int) -> CGImage? {
@@ -38,7 +35,7 @@ public enum ShrimpAppIcon {
         let plate = plateShape(side: side)
         drawPlateShadow(in: context, plate: plate, side: side)
         drawBackground(in: context, plate: plate, side: side)
-        drawShrimp(in: context, side: side)
+        drawFigure(in: context, side: side)
         return context.makeImage()
     }
 
@@ -81,14 +78,17 @@ public enum ShrimpAppIcon {
         context.restoreGState()
     }
 
-    private static func drawShrimp(in context: CGContext, side: CGFloat) {
+    private static func drawFigure(in context: CGContext, side: CGFloat) {
         let square = plateSquare(side: side)
-        let shrimp = ShrimpShape(pose: .portrait, in: square.insetBy(dx: square.width * shrimpInset, dy: square.height * shrimpInset))
+        // The bust sits on the bottom edge of the plate, which crops it like a portrait.
+        let figureSide = square.width * (1 - figureInset * 2)
+        let figureRect = CGRect(x: square.midX - figureSide / 2, y: square.minY, width: figureSide, height: figureSide)
+        let figure = PostureFigure(pose: .upright, in: figureRect)
         context.saveGState()
         context.addPath(plateShape(side: side))
         context.clip()
-        shrimpShadow.apply(to: context, side: side)
-        shrimp.drawDetailed(in: context, palette: palette)
+        figureShadow.apply(to: context, side: side)
+        figure.drawDetailed(in: context, palette: palette)
         context.restoreGState()
     }
 }
