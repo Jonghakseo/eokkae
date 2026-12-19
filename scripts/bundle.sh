@@ -179,7 +179,9 @@ if [[ "$APP_STORE" == 1 ]]; then
     --output-partial-info-plist "$WORK/AssetCatalog-Info.plist" --errors --warnings >/dev/null
   [[ -f "$OUT/Contents/Resources/Assets.car" ]] || { echo "actool made no Assets.car." >&2; exit 1; }
   if [[ -n "${APP_STORE_PROFILE:-}" ]]; then
-    cp "$APP_STORE_PROFILE" "$OUT/Contents/embedded.provisionprofile"
+    # Profiles often sit in a private folder with mode 600. Every user must read what the installer lays down, or
+    # App Store Connect refuses the package (error 90255), so the copy gets mode 644 whatever the source has.
+    install -m 644 "$APP_STORE_PROFILE" "$OUT/Contents/embedded.provisionprofile"
   fi
 fi
 

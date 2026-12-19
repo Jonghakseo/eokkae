@@ -165,6 +165,9 @@ signed_entitlements=$(codesign -d --entitlements - --xml "$APP" 2>/dev/null)
 for entitlement in com.apple.security.app-sandbox com.apple.security.device.camera; do
   grep -qF "<key>$entitlement</key><true/>" <<< "$signed_entitlements" || fail "$APP is not signed with $entitlement."
 done
+# App Store Connect refuses a package with files only their owner can read (error 90255).
+private_files=$(find "$APP" ! -perm -o+r)
+[[ -z "$private_files" ]] || fail "Every user must be able to read these files in $APP: $private_files"
 if [[ "$DRY_RUN" != 1 ]]; then
   [[ -f "$APP/Contents/embedded.provisionprofile" ]] || fail "$APP has no embedded provisioning profile."
   grep -qF "<key>com.apple.application-identifier</key><string>$APP_STORE_TEAM_ID.$BUNDLE_ID</string>" \
