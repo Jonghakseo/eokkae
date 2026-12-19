@@ -98,6 +98,12 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let size = CGSize(width: CVPixelBufferGetWidth(pixelBuffer), height: CVPixelBufferGetHeight(pixelBuffer))
         logBufferSizeIfChanged(size)
+        if control.mayConfigureDevice, !deviceHasAppliedSettings() {
+            // Settings Eokkae did not apply, and it is not known yet whose they are: the frame is not judged.
+            // The check stops the session, so it runs once this callback has returned.
+            queue.async { [weak self] in self?.checkDeviceChange() }
+            return
+        }
         reapplyFormatIfFramesMismatch(size)
         onFrame?(pixelBuffer, !control.mayConfigureDevice)
     }
@@ -111,11 +117,6 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
     private func reapplyFormatIfFramesMismatch(_ size: CGSize) {
         guard control.mayConfigureDevice else { return }
-        // Frames of another size while the device no longer has Eokkae's settings: another app changed them.
-        if !deviceHasAppliedSettings() {
-            yieldIfChangedByAnotherApp()
-            return
-        }
         let now = ProcessInfo.processInfo.systemUptime
         guard reapplyPolicy.shouldReapply(actual: size, desired: desiredSize, now: now) else { return }
         applyFormat()
@@ -183,7 +184,7 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         // Eokkae's own changes also arrive here, while `applyFormat` runs on `queue`; handled after it, they
         // match what it applied and are ignored.
         let changed: (AVCaptureDevice) -> Void = { [weak self] _ in
-            self?.queue.async { self?.yieldIfChangedByAnotherApp() }
+            self?.queue.async { self?.checkDeviceChange() }
         }
         deviceObservations = [
             device.observe(\.activeFormat) { device, _ in changed(device) },
@@ -198,12 +199,30 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
             && CMTimeCompare(device.activeVideoMinFrameDuration, appliedMinFrameDuration) == 0
     }
 
-    /// Runs on `queue`.
-    private func yieldIfChangedByAnotherApp() {
+    /// Runs on `queue`. The device lost Eokkae's settings, which another app does, but so does Eokkae's own session
+    /// when it resets the camera after gaining a connection. Like the reclaim check, Eokkae stops its session for a
+    /// moment so the system's answer is about the others only: another app keeps the camera as it set it, and with
+    /// nobody else Eokkae's settings go back on.
+    private func checkDeviceChange() {
         guard session.isRunning, let device else { return }
         guard control.deviceChanged(matchesApplied: deviceHasAppliedSettings()) else { return }
-        Self.log.notice("another app changed the camera to \(Self.describe(device), privacy: .public): leaving it as it is")
-        scheduleReclaimCheck()
+        session.stopRunning()
+        let othersRunning = CameraActivity.isRunningSomewhere(uniqueID: device.uniqueID)
+        var yielded = control.changeChecked(othersRunning: othersRunning)
+        startRunningKeepingFormat()
+        if !yielded {
+            Self.log.notice("the camera changed to \(Self.describe(device), privacy: .public) with no other app running it: applying Eokkae's format again")
+            reapplyPolicy.reset()
+            applyFormat()
+            // The configuration lock fails while another process holds it, and then the settings stay as they are.
+            if !deviceHasAppliedSettings() {
+                yielded = control.changeChecked(othersRunning: true)
+            }
+        }
+        if yielded {
+            Self.log.notice("another app changed the camera to \(Self.describe(device), privacy: .public): leaving it as it is")
+            scheduleReclaimCheck()
+        }
     }
 
     /// Runs on `queue`. While another app has the camera, Eokkae looks now and then whether it has finished:

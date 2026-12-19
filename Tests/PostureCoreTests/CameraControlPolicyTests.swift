@@ -22,18 +22,40 @@ struct CameraControlPolicyTests {
         #expect(policy.mayConfigureDevice)
     }
 
-    @Test func aChangeItDidNotMakeGivesTheCameraUp() {
+    @Test func aChangeMatchingWhatItAppliedNeedsNoCheck() {
         var policy = CameraControlPolicy()
         policy.sessionWillStart(othersRunning: false)
-        let result1 = policy.deviceChanged(matchesApplied: true)
-        #expect(!result1)
+        #expect(!policy.deviceChanged(matchesApplied: true))
         #expect(policy.mayConfigureDevice)
-        let result2 = policy.deviceChanged(matchesApplied: false)
-        #expect(result2)
+    }
+
+    @Test func givesTheCameraUpWhenTheCheckSeesAnotherProcess() {
+        var policy = CameraControlPolicy()
+        policy.sessionWillStart(othersRunning: false)
+        let gaveUp = policy.changeChecked(othersRunning: true)
+        #expect(gaveUp)
         #expect(policy.control == .yielded)
         // Already yielded: later changes are the other app's business.
-        let result3 = policy.deviceChanged(matchesApplied: false)
-        #expect(!result3)
+        #expect(!policy.deviceChanged(matchesApplied: false))
+        let gaveUpAgain = policy.changeChecked(othersRunning: true)
+        #expect(!gaveUpAgain)
+    }
+
+    @Test func keepsTheCameraWhenTheCheckSeesNobodyElse() {
+        var policy = CameraControlPolicy()
+        policy.sessionWillStart(othersRunning: false)
+        let gaveUp = policy.changeChecked(othersRunning: false)
+        #expect(!gaveUp)
+        #expect(policy.control == .ours)
+    }
+
+    /// Without an answer a call might be running, so its video stays as it is.
+    @Test func anUnansweredCheckLeavesTheCameraAlone() {
+        var policy = CameraControlPolicy()
+        policy.sessionWillStart(othersRunning: false)
+        let gaveUp = policy.changeChecked(othersRunning: nil)
+        #expect(gaveUp)
+        #expect(policy.control == .yielded)
     }
 
     /// Eokkae's own session resets the camera to 1920x1080 at 30 fps when it gains a connection (the alert banner's

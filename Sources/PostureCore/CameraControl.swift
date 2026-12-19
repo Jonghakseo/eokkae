@@ -28,11 +28,21 @@ public struct CameraControlPolicy: Equatable {
         control = othersRunning == true ? .yielded : .ours
     }
 
-    /// The device's format or frame rate changed, and the new values are not the ones Eokkae applied:
-    /// another app configured the camera. Returns true when this call gave the camera up.
+    /// The device's format or frame rate changed, and the new values are not the ones Eokkae applied. Eokkae's own
+    /// session does that too (it resets the camera to its default format when it gains a connection, such as the
+    /// alert banner's preview), so the change alone does not say who made it. Returns true when the system should
+    /// be asked whether another process runs the camera (`changeChecked`); until then the camera stays Eokkae's.
+    public func deviceChanged(matchesApplied: Bool) -> Bool {
+        control == .ours && !matchesApplied
+    }
+
+    /// The answer to that question, asked while Eokkae's own session was stopped for a moment. Another process
+    /// gives the camera up, and so does no answer, which keeps a call's video as it is. Nobody else means the
+    /// change came from Eokkae's own session, and Eokkae puts its settings back. Returns true when this call
+    /// gave the camera up.
     @discardableResult
-    public mutating func deviceChanged(matchesApplied: Bool) -> Bool {
-        guard control == .ours, !matchesApplied else { return false }
+    public mutating func changeChecked(othersRunning: Bool?) -> Bool {
+        guard control == .ours, othersRunning != false else { return false }
         control = .yielded
         return true
     }
