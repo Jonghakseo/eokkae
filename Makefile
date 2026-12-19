@@ -23,11 +23,12 @@ test:
 app:
 	scripts/bundle.sh
 
-# A DMG to hand to others: signed ad hoc unless CODESIGN_IDENTITY names a Developer ID (see scripts/release.sh).
+# A DMG of the current commit in build/, signed ad hoc unless CODESIGN_IDENTITY names a Developer ID.
 dmg:
 	RELEASE=1 scripts/bundle.sh
 	scripts/dmg.sh
 
+# The DMG, update ZIP and appcast for the version tag at HEAD in build/release/. PUBLISH=1 also uploads them.
 release:
 	scripts/release.sh
 
