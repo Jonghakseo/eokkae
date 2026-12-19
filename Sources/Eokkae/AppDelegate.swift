@@ -11,16 +11,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cameraWindow: CameraWindowController?
     private var wasCalibrated = true
     private var powerObserver: SystemPowerObserver?
+    private var updates: UpdateController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let settingsStore = SettingsStore.forCurrentRun()
         let historyStore = FileHistoryStore(directory: FileHistoryStore.defaultDirectory())
         let monitor = PostureMonitor(settingsStore: settingsStore, recorder: PostureRecorder(store: historyStore))
         let cameraWindow = CameraWindowController(monitor: monitor)
+        let updates = UpdateController()
+        self.updates = updates
         statusBar = StatusBarController(
             monitor: monitor,
             statsWindow: StatsWindowController(store: historyStore),
-            cameraWindow: cameraWindow
+            cameraWindow: cameraWindow,
+            updates: updates
         )
         let alertBanner = AlertBannerController(monitor: monitor)
         self.alertBanner = alertBanner

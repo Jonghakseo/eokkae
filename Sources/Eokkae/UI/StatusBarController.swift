@@ -13,6 +13,9 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private let statusLine = NSMenuItem()
     private let pauseItem = NSMenuItem()
     private let launchAtLoginItem = NSMenuItem()
+    private let updates: UpdateController
+    private let checkForUpdatesItem = NSMenuItem()
+    private let automaticUpdatesItem = NSMenuItem()
     private lazy var sensitivityMenu = OptionSubmenu<Sensitivity>(
         title: "판정 기준",
         optionTitle: { $0.title },
@@ -64,10 +67,16 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private var statusLineWidth: CGFloat = 0
     private var iconKey: StatusIcon.Key?
 
-    init(monitor: PostureMonitor, statsWindow: StatsWindowController, cameraWindow: CameraWindowController) {
+    init(
+        monitor: PostureMonitor,
+        statsWindow: StatsWindowController,
+        cameraWindow: CameraWindowController,
+        updates: UpdateController
+    ) {
         self.monitor = monitor
         self.statsWindow = statsWindow
         self.cameraWindow = cameraWindow
+        self.updates = updates
         super.init()
         let menu = buildMenu()
         menu.delegate = self
@@ -90,6 +99,9 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         menu.addItem(.separator())
         menu.addItem(action("카메라…", #selector(showCamera), key: "c"))
         menu.addItem(action("통계…", #selector(showStats), key: "s"))
+        menu.addItem(.separator())
+        menu.addItem(configure(checkForUpdatesItem, title: "업데이트 확인…", action: #selector(checkForUpdates)))
+        menu.addItem(configure(automaticUpdatesItem, title: "업데이트 자동 확인", action: #selector(toggleAutomaticUpdates)))
         menu.addItem(.separator())
         menu.addItem(configure(launchAtLoginItem, title: "로그인 시 실행", action: #selector(toggleLaunchAtLogin)))
         menu.addItem(action("종료", #selector(quit), key: "q"))
@@ -144,6 +156,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private func renderOptions(_ snapshot: MonitorSnapshot) {
         pauseItem.title = monitor.isRunning ? "일시정지" : "다시 시작"
         launchAtLoginItem.state = LaunchAtLogin.isEnabled ? .on : .off
+        automaticUpdatesItem.state = updates.automaticallyChecksForUpdates ? .on : .off
         sensitivityMenu.update(selected: monitor.settings.sensitivity)
         framingMenu.update(selected: monitor.settings.cameraFraming)
         alertDelayMenu.update(selected: monitor.settings.alertDelay)
@@ -152,9 +165,14 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     }
 
     /// While the permission prompt is up the camera is neither running nor pausable, so the toggle waits.
+    /// The update items wait while a check is already running, and stay off in a build without an update feed.
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        guard menuItem === pauseItem else { return true }
-        return monitor.snapshot.phase != .awaitingCameraPermission
+        switch menuItem {
+        case pauseItem: monitor.snapshot.phase != .awaitingCameraPermission
+        case checkForUpdatesItem: updates.canCheckForUpdates
+        case automaticUpdatesItem: updates.isAvailable
+        default: true
+        }
     }
 
     @objc private func showCamera() {
@@ -175,6 +193,15 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
 
     @objc private func toggleLaunchAtLogin() {
         try? LaunchAtLogin.setEnabled(!LaunchAtLogin.isEnabled)
+        renderOptions(monitor.snapshot)
+    }
+
+    @objc private func checkForUpdates() {
+        updates.checkForUpdates()
+    }
+
+    @objc private func toggleAutomaticUpdates() {
+        updates.automaticallyChecksForUpdates.toggle()
         renderOptions(monitor.snapshot)
     }
 

@@ -1,43 +1,137 @@
 #!/usr/bin/env bash
-# Builds the DMG for the version tag at HEAD into build/, ready to attach to a GitHub release.
+# Builds the release for the version tag at HEAD into build/release/:
+#   Eokkae-X.Y.Z.dmg  for a first install
+#   Eokkae-X.Y.Z.zip  the update Sparkle downloads, signed with the EdDSA key in this Mac's login keychain
+#   appcast.xml       the feed the app checks (the app reads it from the latest GitHub release)
+#   *.sha256          checksums
+# Nothing leaves this Mac unless PUBLISH=1, which pushes the tag and creates the GitHub release with these files.
 #
-# With CODESIGN_IDENTITY set to a "Developer ID Application" identity the app is signed for distribution, and with
-# NOTARY_PROFILE (a profile saved by `xcrun notarytool store-credentials`) the DMG is also notarized and stapled, so
-# it opens without a Gatekeeper warning. Without them the app is signed ad hoc: people open it once through
-# System Settings > Privacy & Security > Open Anyway.
+# Signing: ad hoc by default. With CODESIGN_IDENTITY set to a "Developer ID Application" identity the app is signed
+# for distribution, and with NOTARY_PROFILE (saved by `xcrun notarytool store-credentials`) the app and the DMG are
+# also notarized and stapled, so they open without a Gatekeeper warning.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-TAG=$(git describe --tags --exact-match 2>/dev/null || true)
-if [[ "$TAG" != v* ]]; then
-  echo "Tag the commit first, for example: git tag -a v0.2.0 -m 'Eokkae 0.2.0'" >&2
+APP_NAME=Eokkae
+REPO=Jonghakseo/eokkae
+OUT=build/release
+SPARKLE_BIN=.build/artifacts/sparkle/Sparkle/bin
+MINIMUM_SYSTEM_VERSION=14.0
+
+fail() {
+  echo "$*" >&2
   exit 1
-fi
-if [[ -n "$(git status --porcelain)" ]]; then
-  echo "Commit or stash local changes first, so the DMG matches the tag." >&2
-  exit 1
-fi
+}
+
+# A release is built from exactly what the tag names, so stray settings from the shell must not leak in.
+unset VERSION BUILD_NUMBER SPARKLE_FEED_URL SPARKLE_ALLOW_LOCAL_HTTP HARDENED_RUNTIME
+
+TAG=$(git describe --tags --exact-match --match 'v*' HEAD 2>/dev/null || true)
+[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+  || fail "Tag the commit with its version first, for example: git tag -a v0.2.0 -m 'Eokkae 0.2.0'"
+[[ -z "$(git status --porcelain)" ]] || fail "Commit or stash local changes first, so the release matches the tag."
 if [[ -n "${NOTARY_PROFILE:-}" && "${CODESIGN_IDENTITY:-}" != "Developer ID Application"* ]]; then
-  echo "Notarizing needs CODESIGN_IDENTITY set to a Developer ID Application identity." >&2
-  exit 1
+  fail "Notarizing needs CODESIGN_IDENTITY set to a Developer ID Application identity."
 fi
+command -v gh >/dev/null || fail "Install the GitHub CLI first: brew install gh"
+gh auth status >/dev/null 2>&1 || fail "Sign in to GitHub first: gh auth login"
+if [[ ! -x "$SPARKLE_BIN/generate_appcast" ]]; then
+  swift package resolve >/dev/null
+fi
+[[ -x "$SPARKLE_BIN/generate_appcast" ]] || fail "Sparkle's tools are missing from $SPARKLE_BIN. Run: swift package resolve"
 
 VERSION=${TAG#v}
-DMG_NAME=Eokkae-$VERSION.dmg
-RELEASE=1 VERSION=$VERSION scripts/bundle.sh >/dev/null
-VERSION=$VERSION scripts/dmg.sh >/dev/null
+BUILD_NUMBER=$(scripts/version.sh build)
+ZIP_NAME=$APP_NAME-$VERSION.zip
+DMG_NAME=$APP_NAME-$VERSION.dmg
+APP=build/$APP_NAME.app
 
-if [[ -n "${NOTARY_PROFILE:-}" ]]; then
-  codesign --force --timestamp --sign "$CODESIGN_IDENTITY" "build/$DMG_NAME"
-  result=$(xcrun notarytool submit "build/$DMG_NAME" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1 | tee /dev/stderr)
-  if ! grep -q "status: Accepted" <<< "$result"; then
-    echo "Notarization was not accepted. See the log: xcrun notarytool log <submission id> --keychain-profile $NOTARY_PROFILE" >&2
-    exit 1
+# Whatever stops the script half way leaves no files that look like a finished release.
+finished=0
+discard_partial_release() {
+  if [[ $finished != 1 ]]; then
+    rm -rf "$OUT"
+    echo "Stopped; removed the incomplete $OUT." >&2
   fi
-  xcrun stapler staple "build/$DMG_NAME"
-  # Signing and stapling changed the DMG.
-  (cd build && shasum -a 256 "$DMG_NAME" > "$DMG_NAME.sha256")
+}
+trap discard_partial_release EXIT
+rm -rf "$OUT"
+mkdir -p "$OUT"
+
+notarize() {
+  local file=$1 result
+  echo "Notarizing $file…" >&2
+  result=$(xcrun notarytool submit "$file" --keychain-profile "$NOTARY_PROFILE" --wait 2>&1) || true
+  echo "$result" >&2
+  grep -q "status: Accepted" <<< "$result" \
+    || fail "Notarization of $file was not accepted. See: xcrun notarytool log <submission id> --keychain-profile $NOTARY_PROFILE"
+}
+
+zip_app() {
+  rm -f "$OUT/$ZIP_NAME"
+  # ditto keeps Sparkle.framework's symlinks, which its signature covers.
+  ditto -c -k --keepParent "$APP" "$OUT/$ZIP_NAME"
+}
+
+echo "Building $APP_NAME $VERSION ($BUILD_NUMBER)…" >&2
+RELEASE=1 VERSION=$VERSION BUILD_NUMBER=$BUILD_NUMBER scripts/bundle.sh >/dev/null
+
+zip_app
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  notarize "$OUT/$ZIP_NAME"
+  xcrun stapler staple "$APP"
+  zip_app
 fi
 
-echo "build/$DMG_NAME"
-echo "Publish it with: gh release create $TAG build/$DMG_NAME build/$DMG_NAME.sha256 --title \"Eokkae $VERSION\" --generate-notes"
+OUT_DIR=$OUT VERSION=$VERSION scripts/dmg.sh >/dev/null
+if [[ -n "${NOTARY_PROFILE:-}" ]]; then
+  codesign --force --timestamp --sign "$CODESIGN_IDENTITY" "$OUT/$DMG_NAME"
+  notarize "$OUT/$DMG_NAME"
+  xcrun stapler staple "$OUT/$DMG_NAME"
+fi
+
+# generate_appcast signs the ZIP with the private key in the login keychain. macOS may ask to allow that.
+echo "Signing the update and writing appcast.xml (allow keychain access if macOS asks)…" >&2
+ARCHIVES=$(mktemp -d)
+cp "$OUT/$ZIP_NAME" "$ARCHIVES/"
+"$SPARKLE_BIN/generate_appcast" \
+  --download-url-prefix "https://github.com/$REPO/releases/download/$TAG/" \
+  --full-release-notes-url "https://github.com/$REPO/releases/tag/$TAG" \
+  --link "https://github.com/$REPO" \
+  --maximum-versions 1 \
+  "$ARCHIVES" >&2
+cp "$ARCHIVES/appcast.xml" "$OUT/appcast.xml"
+rm -rf "$ARCHIVES"
+
+appcast=$(cat "$OUT/appcast.xml")
+zip_size=$(stat -f %z "$OUT/$ZIP_NAME")
+for expected in \
+  "url=\"https://github.com/$REPO/releases/download/$TAG/$ZIP_NAME\"" \
+  "length=\"$zip_size\"" \
+  "sparkle:edSignature=\"" \
+  "<sparkle:version>$BUILD_NUMBER</sparkle:version>" \
+  "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" \
+  "<sparkle:minimumSystemVersion>$MINIMUM_SYSTEM_VERSION</sparkle:minimumSystemVersion>"; do
+  grep -qF -- "$expected" <<< "$appcast" || fail "appcast.xml lacks $expected"
+done
+
+(cd "$OUT" && for file in "$DMG_NAME" "$ZIP_NAME" appcast.xml; do shasum -a 256 "$file" > "$file.sha256"; done)
+finished=1
+
+echo
+echo "$APP_NAME $VERSION (build $BUILD_NUMBER) is ready in $OUT:"
+ls -1 "$OUT" | sed 's/^/  /'
+
+if [[ "${PUBLISH:-0}" != 1 ]]; then
+  echo
+  echo "Nothing was published. To push $TAG and create the GitHub release with these files, run:"
+  echo "  PUBLISH=1 make release"
+  exit 0
+fi
+
+origin=$(git remote get-url origin 2>/dev/null || true)
+[[ "$origin" =~ github\.com[:/]$REPO(\.git)?$ ]] \
+  || fail "origin is '${origin:-unset}', not github.com/$REPO. Set it: git remote add origin https://github.com/$REPO.git"
+git push origin "refs/tags/$TAG"
+gh release create "$TAG" "$OUT"/* --repo "$REPO" --verify-tag --title "$APP_NAME $VERSION" --generate-notes
+echo "Published https://github.com/$REPO/releases/tag/$TAG"
