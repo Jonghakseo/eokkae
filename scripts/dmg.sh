@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_NAME=MantisShrimp
+APP_NAME=Eokkae
 VERSION=${VERSION:-$(scripts/version.sh)}
 APP=build/$APP_NAME.app
 STAGING=build/dmg

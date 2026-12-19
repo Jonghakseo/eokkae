@@ -26,7 +26,7 @@ public final class FileHistoryStore: PostureHistoryStore {
 
     public static var rootDirectory: URL {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appendingPathComponent("MantisShrimp", isDirectory: true)
+        return support.appendingPathComponent("Eokkae", isDirectory: true)
     }
 
     public static func defaultDirectory(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {

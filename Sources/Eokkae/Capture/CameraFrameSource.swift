@@ -9,12 +9,12 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         case configurationFailed
     }
 
-    private static let log = Logger(subsystem: "dev.veelenga.mantisshrimp", category: "camera")
+    private static let log = Logger(subsystem: "dev.nookpi.eokkae", category: "camera")
 
     var onFrame: ((CVPixelBuffer) -> Void)?
 
     private let session = AVCaptureSession()
-    private let queue = DispatchQueue(label: "mantisshrimp.camera")
+    private let queue = DispatchQueue(label: "eokkae.camera")
     private var device: AVCaptureDevice?
     private var framing: CameraFraming
     private var mode = CameraMode.active

@@ -1,7 +1,7 @@
 import Foundation
 import PostureCore
 import Testing
-@testable import MantisShrimp
+@testable import Eokkae
 
 struct PostureReportTextTests {
     private let calendar: Calendar = {

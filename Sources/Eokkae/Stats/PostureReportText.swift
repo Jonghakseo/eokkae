@@ -37,7 +37,7 @@ enum PostureReportText {
         return """
         # 자세 리포트 (\(input.range.title))
 
-        생성: \(input.generatedAt.formatted(hourFormat(calendar))), MantisShrimp (\(input.appVersion)). 웹캠 영상에서 Apple Vision으로 자세를 읽는 macOS 앱이에요.
+        생성: \(input.generatedAt.formatted(hourFormat(calendar))), Eokkae (\(input.appVersion)). 웹캠 영상에서 Apple Vision으로 자세를 읽는 macOS 앱이에요.
         기간: \(interval.start.formatted(dayFormat(calendar))) ~ \(interval.end.addingTimeInterval(-1).formatted(dayFormat(calendar)))
 
         읽는 법: "측정 시간"은 앱이 어깨를 볼 수 있었던 시간이에요. "바른 자세"는 측정 시간 중 문제 자세가 없었던 시간이고, "안 좋은 자세"는 측정 시간 중 문제 자세가 하나라도 있었던 시간이에요. "부재중"은 앱이 실행 중이었지만 화면에 사람이 없던 시간이에요. "측정 못 함"은 사람은 있었지만 자세를 읽지 못한 시간이에요(보정 중 등). 부재중을 따로 기록하기 전의 기록에서는 사람이 없던 시간도 "측정 못 함"에 들어 있어요. 비율은 바른 자세·안 좋은 자세·부재중을 더한 시간 기준이에요. 앱이 꺼져 있거나 화면이 잠긴 시간은 기록되지 않아요. 문제 자세는 \(Int(MonitorTiming.Detection.onsetDelay))초 이상 이어져야 집계돼요. 여러 문제 자세가 겹칠 수 있어서 문제 자세 시간의 합이 측정 시간보다 길 수 있어요. 왼쪽·오른쪽은 사용자 본인 몸 기준이에요. 시간 단위는 분이에요.

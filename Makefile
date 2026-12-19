@@ -1,4 +1,4 @@
-APP_NAME = MantisShrimp
+APP_NAME = Eokkae
 APP = build/$(APP_NAME).app
 INSTALL_DIR = $(HOME)/Applications
 INSTALL_APP = $(INSTALL_DIR)/$(APP_NAME).app

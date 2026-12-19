@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_NAME=MantisShrimp
-BUNDLE_ID=dev.veelenga.mantisshrimp
+APP_NAME=Eokkae
+BUNDLE_ID=dev.nookpi.eokkae
 VERSION=${VERSION:-$(scripts/version.sh)}
 OUT=build/$APP_NAME.app
 
@@ -28,12 +28,13 @@ cat > "$OUT/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
+  <key>CFBundleDisplayName</key><string>$APP_NAME</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
-  <key>NSCameraUsageDescription</key><string>MantisShrimp는 카메라로 자세를 살펴 구부정하거나 어깨가 올라가면 알려 줘요. 영상은 이 Mac에서만 분석되며 저장하거나 어디로도 보내지 않아요.</string>
+  <key>NSCameraUsageDescription</key><string>Eokkae(어깨)는 카메라로 자세를 살펴 구부정하거나 어깨가 올라가면 알려 줘요. 영상은 이 Mac에서만 분석되며 저장하거나 어디로도 보내지 않아요.</string>
   <key>NSHumanReadableCopyright</key><string>Vitalii Elenhaupt</string>
 </dict>
 </plist>

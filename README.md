@@ -1,3 +1,5 @@
+> 이 저장소는 [mantis-shrimp](https://github.com/veelenga/mantis-shrimp)를 바탕으로 한 Eokkae(어깨)입니다.
+
 <div align="center">
   <img src="docs/icon.png" width="128" alt="MantisShrimp icon">
   <h1>MantisShrimp</h1>

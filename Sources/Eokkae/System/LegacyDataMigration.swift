@@ -8,9 +8,12 @@ enum LegacyDataMigration {
     }
 
     private static let legacyApps = [
+        LegacyApp(bundleID: "dev.veelenga.mantisshrimp", folderName: "MantisShrimp"),
         LegacyApp(bundleID: "dev.veelenga.shrimp", folderName: "Shrimp"),
         LegacyApp(bundleID: "dev.veelenga.posturewatch", folderName: "PostureWatch"),
     ]
+
+    private static let historyFolderName = "history"
 
     static func run(settingsStore: SettingsStore) {
         for app in legacyApps {
@@ -24,9 +27,13 @@ enum LegacyDataMigration {
     private static func moveHistoryIfMissing(from folderName: String) {
         let fileManager = FileManager.default
         let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        // Move only the history folder: the instance lock has already created the new root folder by now.
         let legacy = support.appendingPathComponent(folderName, isDirectory: true)
-        let current = FileHistoryStore.rootDirectory
+            .appendingPathComponent(historyFolderName, isDirectory: true)
+        let currentRoot = FileHistoryStore.rootDirectory
+        let current = currentRoot.appendingPathComponent(historyFolderName, isDirectory: true)
         guard fileManager.fileExists(atPath: legacy.path), !fileManager.fileExists(atPath: current.path) else { return }
+        try? fileManager.createDirectory(at: currentRoot, withIntermediateDirectories: true)
         try? fileManager.moveItem(at: legacy, to: current)
     }
 }
