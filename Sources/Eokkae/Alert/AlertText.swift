@@ -10,6 +10,11 @@ struct AlertText: Equatable {
     /// Shown for a moment after the user fixed their posture.
     static let praise = AlertText(message: "잘하셨어요! 바른 자세예요 👍", hint: "이대로 유지해 볼까요?", pose: .upright)
 
+    /// Shown for a moment after picking a banner size, so the new size can be seen.
+    static func sizeSample(_ size: BannerSize) -> AlertText {
+        AlertText(message: "배너 크기: \(size.title)", hint: "자세 경고가 이 크기로 떠요", pose: .turtle)
+    }
+
     static func text(for alert: MonitorAlert) -> AlertText {
         switch alert {
         case .posture(let issues):

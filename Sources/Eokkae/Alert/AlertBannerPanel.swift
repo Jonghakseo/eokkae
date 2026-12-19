@@ -3,19 +3,9 @@ import EokkaeArt
 
 @MainActor
 final class AlertBannerPanel {
-    private static let horizontalPadding: CGFloat = 20
-    private static let verticalPadding: CGFloat = 14
-    private static let iconSize: CGFloat = 36
-    private static let iconSpacing: CGFloat = 14
-    private static let cornerRadius: CGFloat = 14
     private static let topMargin: CGFloat = 12
-    private static let maxTextWidth: CGFloat = 460
-    // Keeps a banner with the camera thumbnail under about 700pt wide.
-    private static let maxTextWidthBesideCamera: CGFloat = 440
-    private static let defaultCameraAspectRatio: CGFloat = 4 / 3
     private static let adviceSpacing: CGFloat = 2
     private static let textSpacing: CGFloat = 3
-    private static let titleFontSizeDelta: CGFloat = 3
     private static let hintAlpha: CGFloat = 0.85
     private static let maxMessageLines = 2
     private static let fadeOutDuration: TimeInterval = 0.35
@@ -28,16 +18,23 @@ final class AlertBannerPanel {
     private let advice = NSTextField(wrappingLabelWithString: "")
     private let icon = NSImageView()
     private let content = NSView()
-    let camera = AlertCameraView(aspectRatio: defaultCameraAspectRatio)
+    private let row = NSStackView()
+    let camera: AlertCameraView
+    private var metrics: BannerMetrics
+    private var paddingConstraints: (leading: NSLayoutConstraint, trailing: NSLayoutConstraint, top: NSLayoutConstraint, bottom: NSLayoutConstraint)?
+    private var iconConstraints: (width: NSLayoutConstraint, height: NSLayoutConstraint)?
     private var shownText: AlertText?
     private var showsCamera = false
     private var tint = PostureTint.issue
     private var fadeGeneration = 0
 
-    init() {
+    init(metrics: BannerMetrics) {
+        self.metrics = metrics
+        camera = AlertCameraView(metrics: metrics)
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         configurePanel()
         configureSubviews()
+        applyMetrics()
     }
 
     /// With `showsCamera` the live camera thumbnail takes the posture icon's place.
@@ -45,21 +42,38 @@ final class AlertBannerPanel {
     func show(_ text: AlertText, showsCamera: Bool, tint: PostureTint = .issue) {
         let isFading = cancelFade()
         guard shownText != text || self.showsCamera != showsCamera || self.tint != tint || !panel.isVisible || isFading else { return }
+        prepare(text, showsCamera: showsCamera, tint: tint)
+        resizeToFit()
+        panel.orderFrontRegardless()
+    }
+
+    /// Lays the banner out for `text` without putting it on screen.
+    func prepare(_ text: AlertText, showsCamera: Bool, tint: PostureTint = .issue) {
         shownText = text
         self.showsCamera = showsCamera
         self.tint = tint
         content.layer?.backgroundColor = tint.color.cgColor
         message.stringValue = text.message
         hint.stringValue = text.hint
-        icon.image = NSImage.postureGlyph(pose: text.pose, size: NSSize(width: Self.iconSize, height: Self.iconSize), color: .white)
+        renderIcon()
         icon.isHidden = showsCamera
         camera.isHidden = !showsCamera
-        let textWidth = showsCamera ? Self.maxTextWidthBesideCamera : Self.maxTextWidth
-        message.preferredMaxLayoutWidth = textWidth
-        advice.preferredMaxLayoutWidth = textWidth
+        updateTextWidths()
         if !showsCamera { setAdvice([]) }
-        resizeToFit()
-        panel.orderFrontRegardless()
+    }
+
+    /// Switches to another banner size; a banner on screen changes size at once.
+    func apply(_ metrics: BannerMetrics) {
+        guard metrics != self.metrics else { return }
+        self.metrics = metrics
+        applyMetrics()
+        if panel.isVisible { resizeToFit() }
+    }
+
+    /// The size the banner takes for what it shows now.
+    var contentSize: NSSize {
+        content.layoutSubtreeIfNeeded()
+        return content.fittingSize
     }
 
     /// One line per current issue under the message; an empty list hides them.
@@ -128,42 +142,68 @@ final class AlertBannerPanel {
         configureMessage()
         content.wantsLayer = true
         content.layer?.backgroundColor = tint.color.cgColor
-        content.layer?.cornerRadius = Self.cornerRadius
         content.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(clicked)))
 
         camera.isHidden = true
-        let row = NSStackView(views: [icon, camera, textColumn()])
+        [icon, camera, textColumn()].forEach(row.addArrangedSubview)
         row.orientation = .horizontal
         row.alignment = .centerY
-        row.spacing = Self.iconSpacing
         row.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(row)
-        NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: Self.horizontalPadding),
-            row.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -Self.horizontalPadding),
-            row.topAnchor.constraint(equalTo: content.topAnchor, constant: Self.verticalPadding),
-            row.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -Self.verticalPadding),
-        ])
+        let padding = (
+            leading: row.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            trailing: content.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+            top: row.topAnchor.constraint(equalTo: content.topAnchor),
+            bottom: content.bottomAnchor.constraint(equalTo: row.bottomAnchor)
+        )
+        NSLayoutConstraint.activate([padding.leading, padding.trailing, padding.top, padding.bottom])
+        paddingConstraints = padding
         panel.contentView = content
     }
 
     private func configureIcon() {
         icon.setContentHuggingPriority(.required, for: .horizontal)
-        icon.widthAnchor.constraint(equalToConstant: Self.iconSize).isActive = true
-        icon.heightAnchor.constraint(equalToConstant: Self.iconSize).isActive = true
+        let size = (width: icon.widthAnchor.constraint(equalToConstant: 0), height: icon.heightAnchor.constraint(equalToConstant: 0))
+        NSLayoutConstraint.activate([size.width, size.height])
+        iconConstraints = size
     }
 
     private func configureMessage() {
-        message.font = .systemFont(ofSize: NSFont.systemFontSize + Self.titleFontSizeDelta, weight: .semibold)
         message.textColor = .white
         message.maximumNumberOfLines = Self.maxMessageLines
-        message.preferredMaxLayoutWidth = Self.maxTextWidth
-        hint.font = .systemFont(ofSize: NSFont.systemFontSize)
         hint.textColor = NSColor.white.withAlphaComponent(Self.hintAlpha)
-        advice.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         advice.textColor = .white
-        advice.preferredMaxLayoutWidth = Self.maxTextWidth
         advice.isHidden = true
+    }
+
+    /// Sizes every part for the current banner size.
+    private func applyMetrics() {
+        message.font = .systemFont(ofSize: metrics.titleFontSize, weight: .semibold)
+        hint.font = .systemFont(ofSize: metrics.bodyFontSize)
+        advice.font = .systemFont(ofSize: metrics.bodyFontSize, weight: .medium)
+        content.layer?.cornerRadius = metrics.cornerRadius
+        row.spacing = metrics.spacing
+        paddingConstraints?.leading.constant = metrics.horizontalPadding
+        paddingConstraints?.trailing.constant = metrics.horizontalPadding
+        paddingConstraints?.top.constant = metrics.verticalPadding
+        paddingConstraints?.bottom.constant = metrics.verticalPadding
+        iconConstraints?.width.constant = metrics.iconSize
+        iconConstraints?.height.constant = metrics.iconSize
+        camera.apply(metrics)
+        renderIcon()
+        updateTextWidths()
+    }
+
+    private func renderIcon() {
+        guard let shownText else { return }
+        let size = NSSize(width: metrics.iconSize, height: metrics.iconSize)
+        icon.image = NSImage.postureGlyph(pose: shownText.pose, size: size, color: .white)
+    }
+
+    private func updateTextWidths() {
+        let width = showsCamera ? metrics.maxTextWidthBesideCamera : metrics.maxTextWidth
+        message.preferredMaxLayoutWidth = width
+        advice.preferredMaxLayoutWidth = width
     }
 
     private func textColumn() -> NSStackView {

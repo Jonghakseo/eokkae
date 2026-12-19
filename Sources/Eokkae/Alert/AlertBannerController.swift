@@ -7,6 +7,7 @@ final class AlertBannerController {
     static let previewArgument = "--preview-alert"
     private static let previewAlert = MonitorAlert.posture([.headForward])
     private static let praiseDuration: TimeInterval = 2.5
+    private static let sizeSampleDuration: TimeInterval = 3
     private static let praiseSound = AlertSound.glass
     private static let goodPostureAdvice = "지금 자세 좋아요 · 이대로 유지하세요"
 
@@ -14,10 +15,12 @@ final class AlertBannerController {
         case off
         case alert
         case praise
+        /// The banner at a newly picked size, with the live camera.
+        case sizeSample
     }
 
     private let monitor: PostureMonitor
-    private let panel = AlertBannerPanel()
+    private let panel: AlertBannerPanel
     private var state = AlertBannerState()
     private var snapshot: MonitorSnapshot?
     private var preview = Preview.off
@@ -28,6 +31,7 @@ final class AlertBannerController {
 
     init(monitor: PostureMonitor) {
         self.monitor = monitor
+        panel = AlertBannerPanel(metrics: monitor.settings.bannerSize.metrics)
         panel.onClick = { [weak self] in self?.clicked() }
         monitor.observe { [weak self] snapshot in
             self?.snapshot = snapshot
@@ -46,6 +50,40 @@ final class AlertBannerController {
         update()
     }
 
+    /// Applies the banner size from the settings. A banner on screen changes size at once; with none showing,
+    /// a sample shows for a moment so the user sees the size they picked.
+    func applyBannerSize() {
+        let size = monitor.settings.bannerSize
+        panel.apply(size.metrics)
+        switch preview {
+        case .sizeSample: showSizeSample(size)
+        case .off where state.display == .hidden: showSizeSample(size)
+        default: break
+        }
+    }
+
+    private func showSizeSample(_ size: BannerSize) {
+        preview = .sizeSample
+        panel.show(.sizeSample(size), showsCamera: true)
+        startCamera()
+        previewTimer?.invalidate()
+        previewTimer = Timer.scheduledInCommonModes(withTimeInterval: Self.sizeSampleDuration, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finishSizeSample() }
+        }
+    }
+
+    private func finishSizeSample() {
+        previewTimer = nil
+        guard preview == .sizeSample else { return }
+        preview = .off
+        previewGhost = nil
+        panel.fadeOut { [weak self] in
+            guard let self else { return }
+            if state.display == .hidden { stopCamera() }
+            update()
+        }
+    }
+
     private var postureIsGood: Bool {
         guard case .posture(let sustained, _) = snapshot?.phase else { return false }
         return sustained.isEmpty
@@ -57,6 +95,11 @@ final class AlertBannerController {
         case .alert: apply { $0.update(alert: Self.previewAlert, postureIsGood: false) }
         // The real posture must not cut the sample praise short.
         case .praise: break
+        case .sizeSample:
+            // A real alert takes over from the size sample at once.
+            guard snapshot?.alert != nil else { return }
+            stopPreview()
+            apply { $0.update(alert: snapshot?.alert, postureIsGood: postureIsGood) }
         }
     }
 
@@ -177,6 +220,12 @@ final class AlertBannerController {
     }
 
     private func clicked() {
+        if preview == .sizeSample {
+            stopPreview()
+            panel.hide()
+            stopCamera()
+            return
+        }
         stopPreview()
         apply { $0.dismiss() }
         monitor.snoozeAlert()

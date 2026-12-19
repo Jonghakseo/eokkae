@@ -14,7 +14,7 @@ struct StatusTextTests {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "보정 (5초간 바른 자세 유지)", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "일시정지", action: nil, keyEquivalent: ""))
-        for title in ["판정 기준", "알림까지", "거북목 알림음", "카메라 화면"] {
+        for title in ["판정 기준", "알림까지", "거북목 알림음", "배너 크기", "카메라 화면"] {
             let submenuItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             submenuItem.submenu = NSMenu()
             menu.addItem(submenuItem)

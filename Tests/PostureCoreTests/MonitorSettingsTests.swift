@@ -24,7 +24,7 @@ struct MonitorSettingsTests {
     }
 
     @Test func roundTripsThroughJSON() throws {
-        var settings = MonitorSettings(sensitivity: .high, alertDelay: .fiveMinutes, cameraFraming: .landscape, alertSound: .glass)
+        var settings = MonitorSettings(sensitivity: .high, alertDelay: .fiveMinutes, cameraFraming: .landscape, alertSound: .glass, bannerSize: .small)
         settings.baseline = metrics
         settings.baselineLandmark = landmarks
         let data = try JSONEncoder().encode(settings)
@@ -40,6 +40,7 @@ struct MonitorSettingsTests {
         #expect(decoded.sensitivity == .low)
         #expect(decoded.alertDelay == .oneMinute)
         #expect(decoded.alertSound == MonitorSettings.defaultAlertSound)
+        #expect(decoded.bannerSize == MonitorSettings.defaultBannerSize)
     }
 
     @Test func keepsOneBaselinePosePerCameraView() {
@@ -58,5 +59,6 @@ struct MonitorSettingsTests {
         #expect(decoded.isCalibrated)
         #expect(decoded.baselineLandmarks.isEmpty)
         #expect(decoded.baselineLandmark == nil)
+        #expect(decoded.bannerSize == .medium)
     }
 }

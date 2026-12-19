@@ -21,24 +21,33 @@ final class AlertLandmarkOverlay: CALayer {
     private let lines = CAShapeLayer()
     private let points = CAShapeLayer()
 
+    /// Shrinks lines and dots along with a smaller thumbnail; 1 is the large banner's drawing.
+    var scale: CGFloat = 1 {
+        didSet { applyScale() }
+    }
+
     override init() {
         super.init()
         ghost.strokeColor = NSColor.white.withAlphaComponent(Self.ghostAlpha).cgColor
-        ghost.lineWidth = Self.ghostLineWidth
-        ghost.lineDashPattern = Self.ghostDash
         ghost.fillColor = nil
         halo.strokeColor = Self.outlineColor
-        halo.lineWidth = Self.haloWidth
         halo.lineCap = .round
         halo.fillColor = nil
         lines.strokeColor = Self.issueColor
-        lines.lineWidth = Self.lineWidth
         lines.lineCap = .round
         lines.fillColor = nil
         points.fillColor = Self.issueColor
         points.strokeColor = Self.outlineColor
-        points.lineWidth = Self.pointOutlineWidth
+        applyScale()
         [ghost, halo, lines, points].forEach(addSublayer)
+    }
+
+    private func applyScale() {
+        ghost.lineWidth = Self.ghostLineWidth * scale
+        ghost.lineDashPattern = Self.ghostDash.map { NSNumber(value: $0.doubleValue * scale) }
+        halo.lineWidth = Self.haloWidth * scale
+        lines.lineWidth = Self.lineWidth * scale
+        points.lineWidth = Self.pointOutlineWidth * scale
     }
 
     override init(layer: Any) {
@@ -62,21 +71,23 @@ final class AlertLandmarkOverlay: CALayer {
             return
         }
         let convert = AspectFitProjection(frameSize: analysis.frameSize, bounds: bounds, mirrored: mirrored).point
-        ghost.path = baseline.map { Self.ghostPath($0.aligningShoulders(with: landmarks), convert: convert) }
+        ghost.path = baseline.map {
+            Self.ghostPath($0.aligningShoulders(with: landmarks), pointRadius: Self.ghostPointRadius * scale, convert: convert)
+        }
         let color = forceGood || analysis.instantIssues.isEmpty ? Self.goodColor : Self.issueColor
         lines.strokeColor = color
         points.fillColor = color
         let linesPath = LandmarkOverlay.linesPath(landmarks, convert: convert)
         halo.path = linesPath
         lines.path = linesPath
-        points.path = Self.circles(around: landmarks.allPoints, radius: Self.pointRadius, convert: convert)
+        points.path = Self.circles(around: landmarks.allPoints, radius: Self.pointRadius * scale, convert: convert)
     }
 
-    private static func ghostPath(_ ghost: BodyLandmarks, convert: (CGPoint) -> CGPoint) -> CGPath {
+    private static func ghostPath(_ ghost: BodyLandmarks, pointRadius: CGFloat, convert: (CGPoint) -> CGPoint) -> CGPath {
         let path = CGMutablePath()
         path.addPath(LandmarkOverlay.linesPath(ghost, convert: convert))
         let head = [ghost.nose].compactMap { $0 } + ghost.ears
-        path.addPath(circles(around: head, radius: ghostPointRadius, convert: convert))
+        path.addPath(circles(around: head, radius: pointRadius, convert: convert))
         return path
     }
 

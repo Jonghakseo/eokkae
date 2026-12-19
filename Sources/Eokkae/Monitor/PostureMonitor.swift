@@ -164,6 +164,10 @@ final class PostureMonitor {
         settings.alertSound = sound
     }
 
+    func setBannerSize(_ size: BannerSize) {
+        settings.bannerSize = size
+    }
+
     func setCameraFraming(_ framing: CameraFraming) {
         guard framing != settings.cameraFraming else { return }
         settings.cameraFraming = framing

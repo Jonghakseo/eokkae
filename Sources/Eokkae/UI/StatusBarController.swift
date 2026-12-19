@@ -48,6 +48,18 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
             renderOptions(monitor.snapshot)
         }
     )
+    private lazy var bannerSizeMenu = OptionSubmenu<BannerSize>(
+        title: "배너 크기",
+        optionTitle: { $0.title },
+        onSelect: { [weak self] size in
+            guard let self else { return }
+            monitor.setBannerSize(size)
+            onBannerSizeChange?()
+            renderOptions(monitor.snapshot)
+        }
+    )
+    /// Runs after the user picks a banner size, so the banner can resize or show a sample.
+    var onBannerSizeChange: (() -> Void)?
     private var isMenuOpen = false
     private var statusLineWidth: CGFloat = 0
     private var iconKey: StatusIcon.Key?
@@ -73,6 +85,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         menu.addItem(sensitivityMenu.menuItem)
         menu.addItem(alertDelayMenu.menuItem)
         menu.addItem(alertSoundMenu.menuItem)
+        menu.addItem(bannerSizeMenu.menuItem)
         menu.addItem(framingMenu.menuItem)
         menu.addItem(.separator())
         menu.addItem(action("카메라…", #selector(showCamera), key: "c"))
@@ -135,6 +148,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         framingMenu.update(selected: monitor.settings.cameraFraming)
         alertDelayMenu.update(selected: monitor.settings.alertDelay)
         alertSoundMenu.update(selected: monitor.settings.alertSound)
+        bannerSizeMenu.update(selected: monitor.settings.bannerSize)
     }
 
     /// While the permission prompt is up the camera is neither running nor pausable, so the toggle waits.

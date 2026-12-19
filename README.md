@@ -68,6 +68,7 @@ Either way, allow camera access on first launch, then choose **Calibrate** while
 - One minute of bad posture within three minutes shows an orange banner. Click it to snooze for 5 minutes.
 - After 50 minutes without a 2 minute break, a banner asks you to stand up.
 - When the alert is about turtle neck (head forward or slouching), the **Turtle neck sound** plays, then again every minute while it lasts. Pick the sound or turn it off in the menu.
+- **배너 크기** (작게 / 보통 / 크게) sets how big the alert banner is. 보통 is the default; 크게 is the original size. Picking one shows a sample banner for 3 seconds.
 
 ### First calibration
 
@@ -105,6 +106,8 @@ make test
 make run
 make install   # builds, copies to ~/Applications and opens the app
 ```
+
+`make app` signs with your Apple Development identity when the keychain has one, so macOS keeps the camera permission across rebuilds. Set `CODESIGN_IDENTITY` to choose another; without any identity it signs ad hoc and macOS asks for the camera again after each build.
 
 Needs the macOS command line tools with Swift 5.10 or later. Xcode is not needed.
 

@@ -40,5 +40,8 @@ cat > "$OUT/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign - "$OUT"
+# Ad hoc signing gives the app a new identity on every build, so macOS asks for the camera again each time.
+# An Apple Development identity keeps it stable. CODESIGN_IDENTITY picks one; without any, it signs ad hoc.
+SIGN_IDENTITY=${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ { print $2; exit }' || true)}
+codesign --force --sign "${SIGN_IDENTITY:--}" "$OUT"
 echo "$OUT"

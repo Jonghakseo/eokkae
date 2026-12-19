@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         let alertBanner = AlertBannerController(monitor: monitor)
         self.alertBanner = alertBanner
+        statusBar?.onBannerSizeChange = { [weak alertBanner] in alertBanner?.applyBannerSize() }
         soundAlert = SoundAlertController(monitor: monitor)
         self.cameraWindow = cameraWindow
         powerObserver = makePowerObserver(for: monitor)

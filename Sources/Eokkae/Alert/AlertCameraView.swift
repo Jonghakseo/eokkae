@@ -2,29 +2,28 @@ import AppKit
 import AVFoundation
 import PostureCore
 
-/// The live camera thumbnail on a posture alert, sized to the camera's frame shape.
+/// The live camera thumbnail on a posture alert, sized to the camera's frame shape at the banner size's width.
 final class AlertCameraView: NSView {
-    static let width: CGFloat = 200
-    private static let cornerRadius: CGFloat = 8
     private static let placeholderAlpha: CGFloat = 0.25
 
     private let overlay = AlertLandmarkOverlay()
     private var previewLayer: AVCaptureVideoPreviewLayer?
-    private var heightConstraint: NSLayoutConstraint?
+    private var metrics: BannerMetrics
     private var frameSize = CGSize.zero
+    private lazy var widthConstraint = widthAnchor.constraint(equalToConstant: 0)
+    private lazy var heightConstraint = heightAnchor.constraint(equalToConstant: 0)
 
-    init(aspectRatio: CGFloat) {
+    init(metrics: BannerMetrics) {
+        self.metrics = metrics
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = Self.cornerRadius
         layer?.masksToBounds = true
         layer?.backgroundColor = NSColor.black.withAlphaComponent(Self.placeholderAlpha).cgColor
         layer?.addSublayer(overlay)
         translatesAutoresizingMaskIntoConstraints = false
         setContentHuggingPriority(.required, for: .horizontal)
-        widthAnchor.constraint(equalToConstant: Self.width).isActive = true
-        heightConstraint = heightAnchor.constraint(equalToConstant: Self.width * aspectRatio)
-        heightConstraint?.isActive = true
+        NSLayoutConstraint.activate([widthConstraint, heightConstraint])
+        apply(metrics)
     }
 
     required init?(coder: NSCoder) {
@@ -33,6 +32,13 @@ final class AlertCameraView: NSView {
 
     var hasPreview: Bool {
         previewLayer != nil
+    }
+
+    func apply(_ metrics: BannerMetrics) {
+        self.metrics = metrics
+        layer?.cornerRadius = metrics.cameraCornerRadius
+        overlay.scale = metrics.overlayScale
+        updateSize()
     }
 
     func attach(_ preview: AVCaptureVideoPreviewLayer) {
@@ -47,7 +53,7 @@ final class AlertCameraView: NSView {
     func fit(to size: CGSize) -> Bool {
         guard size != frameSize, size.width > 0, size.height > 0 else { return false }
         frameSize = size
-        heightConstraint?.constant = (Self.width * size.height / size.width).rounded()
+        updateSize()
         return true
     }
 
@@ -66,5 +72,11 @@ final class AlertCameraView: NSView {
         previewLayer?.frame = bounds
         overlay.frame = bounds
         CATransaction.commit()
+    }
+
+    private func updateSize() {
+        let size = metrics.cameraSize(for: frameSize)
+        widthConstraint.constant = size.width
+        heightConstraint.constant = size.height
     }
 }
