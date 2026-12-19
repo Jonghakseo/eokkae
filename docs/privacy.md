@@ -17,6 +17,7 @@ Eokkae(어깨)는 Mac 카메라로 자세를 살펴 거북목이나 구부정한
 - 영상은 Apple의 Vision 프레임워크로 이 Mac에서만 분석해요. 보통 1초에 한 번 어깨·눈·코·귀의 위치를 찾고, 그 위치로 자세를 판정해요.
 - 영상과 사진은 파일로 저장하지 않고, 네트워크로 보내지도 않아요. 카메라 창이나 경고 배너에 나오는 화면도 그 순간에만 보여 줄 뿐 남기지 않아요.
 - 얼굴을 알아보거나 사람을 식별하지 않아요. 찾는 것은 몸의 몇몇 지점 위치뿐이에요.
+- 다른 앱(화상 회의 등)이 카메라를 쓰는 동안은 그 앱의 카메라 설정을 바꾸지 않고 자세 판정을 쉬어요. 메뉴의 상태 줄에 그렇게 표시해요.
 
 ## 저장하는 정보
 
@@ -73,7 +74,7 @@ Eokkae는 누구의 개인정보도 수집하지 않으며, 만 14세 미만 어
 
 Effective December 19, 2026.
 
-- **Camera**: video is analysed on this Mac only, with Apple's Vision framework, about once a second, to find the positions of the shoulders, eyes, nose and ears. Video and images are never saved or sent anywhere. No faces are recognised and no one is identified.
+- **Camera**: video is analysed on this Mac only, with Apple's Vision framework, about once a second, to find the positions of the shoulders, eyes, nose and ears. Video and images are never saved or sent anywhere. No faces are recognised and no one is identified. While another app (a video call, say) uses the camera, Eokkae leaves the camera's settings alone and pauses judging posture.
 - **Stored on this Mac only**: settings, the calibrated posture (landmark coordinates and the measurements derived from them, not images) and a per-minute posture log (seconds of good posture, of each posture issue, of absence). The DMG build keeps them in `~/Library/Preferences/dev.nookpi.eokkae.plist` and `~/Library/Application Support/Eokkae/`; the Mac App Store build, which runs in the App Sandbox, keeps them in `~/Library/Containers/dev.nookpi.eokkae/`. The two builds do not share them.
 - **No collection, no sharing**: no accounts, ads, analytics or crash reporting. Nothing is sent to the developer or to any third party.
 - **Network**: the Mac App Store build uses none. The DMG build contacts GitHub only to check for and download updates through Sparkle, sending only what any web request carries (IP address, a User-Agent with the app's name and version); Sparkle's system profiling is off. Turning off automatic update checks limits this to manual checks.

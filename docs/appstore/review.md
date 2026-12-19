@@ -6,7 +6,7 @@
 
 무엇을 설명하는지(한국어 요약):
 
-- 카메라를 계속 켜 두는 이유: 자세가 이어지는지를 봐야 해서 실행 중에는 카메라가 켜져 있고, 메뉴바 앱이라 창이 없어도 동작해요.
+- 카메라를 계속 켜 두는 이유: 자세가 이어지는지를 봐야 해서 실행 중에는 카메라가 켜져 있고, 메뉴바 앱이라 창이 없어도 동작해요. 다른 앱이 카메라를 쓰는 동안은 카메라 설정을 건드리지 않고 판정을 쉬며 상태 줄에 그렇게 표시해요.
 - 영상은 기기 안에서 Vision으로만 분석하고 저장·전송하지 않아요. 네트워크를 쓰지 않아요.
 - 분석은 보통 1초에 한 번, 자리를 비우거나 저전력 모드면 2초에 한 번이에요. 화면이 잠기면 멈춰요.
 - 처음 실행하면 카메라 권한을 묻고, 카메라 창이 열려 보정을 안내해요.
@@ -18,7 +18,7 @@
 Eokkae is a menu bar app (no Dock icon) that watches the user's posture through the Mac's camera and alerts them when they keep slouching or craning their neck toward the screen.
 
 Camera use
-- The camera stays on while monitoring is running, because the app has to see whether a poor posture continues over time. The user can pause it from the menu bar (일시정지 = Pause), and it pauses by itself while the screen is locked or asleep.
+- The camera stays on while monitoring is running, because the app has to see whether a poor posture continues over time. The user can pause it from the menu bar (일시정지 = Pause), and it pauses by itself while the screen is locked or asleep. While another app (a video call, for example) uses the camera, Eokkae does not change the camera's format or frame rate and stops judging posture until that app is done; the menu's status line says so (다른 앱이 카메라 사용 중 · 판정 쉬는 중 = Another app is using the camera, judging paused).
 - Frames are analysed on the device only, with Apple's Vision framework (body and face landmarks), normally once per second (once every two seconds when nobody is in view or in Low Power Mode). No image or video is ever saved or transmitted. The app makes no network connections at all and collects no data.
 
 First launch
@@ -51,7 +51,14 @@ App Store Connect > 앱 개인정보 보호에서 **"데이터를 수집하지 �
 | 추적(Tracking) | 하지 않음 | 광고·분석 SDK가 없어요. |
 | 개인정보 처리방침 URL | `https://github.com/Jonghakseo/eokkae/blob/main/docs/privacy.md` | |
 
-앱에 서드파티 SDK가 없으니(앱스토어판에는 Sparkle도 없어요) 개인정보 보호 매니페스트(PrivacyInfo.xcprivacy)를 요구하는 SDK 목록에도 해당하지 않아요. 나중에 SDK를 더하면 이 답을 다시 보세요.
+앱에 서드파티 SDK가 없어요(앱스토어판에는 Sparkle도 없어요). 앱 자체의 개인정보 보호 매니페스트 `scripts/PrivacyInfo.xcprivacy`를 두 판 모두 `Contents/Resources/`에 넣어요: 추적 안 함, 추적 도메인 없음, 수집 데이터 없음, 그리고 이유를 밝혀야 하는 API(required reason API) 두 가지예요.
+
+| API 범주 | 이유 코드 | 쓰는 곳 |
+| --- | --- | --- |
+| UserDefaults (`NSPrivacyAccessedAPICategoryUserDefaults`) | `CA92.1` 앱 자신의 설정 읽고 쓰기 | 설정과 기준 자세(`SettingsStore`) |
+| 시스템 부팅 후 시간 (`NSPrivacyAccessedAPICategorySystemBootTime`) | `35F9.1` 앱 안 사건 사이의 시간 재기·타이머 | `ProcessInfo.systemUptime`으로 분석 간격, 알림음 반복, 카메라 설정 재적용 간격을 재요 |
+
+파일 타임스탬프, 디스크 공간, 활성 키보드 API는 쓰지 않아요. 코드나 SDK가 바뀌면 이 표와 매니페스트를 함께 고치세요.
 
 수출 규정(암호화): Info.plist에 `ITSAppUsesNonExemptEncryption = false`를 넣었으니 업로드할 때 따로 묻지 않아요. 앱은 암호화를 쓰지 않아요.
 
