@@ -2,7 +2,7 @@
 
 App Store Connect의 앱 정보·버전 정보에 넣을 글이에요. 기본 언어는 한국어로 두고, 영어 현지화는 나중에 더해도 돼요. 글자 수 제한은 App Store Connect 기준이에요.
 
-심사 지침 1.4.1(건강 관련) 때문에 **진단·치료·교정·통증 완화 같은 의료 효과를 약속하는 말은 쓰지 않아요.** "자세 습관", "알림", "기록"처럼 앱이 실제로 하는 일만 적어요.
+심사 지침 1.4.1(건강 관련)에 맞춰 **"자세 습관", "알림", "기록"처럼 앱이 실제로 하는 일만 적어요.** 진단·치료·교정·통증 완화 같은 의료 효과는 약속하지 마세요.
 
 ## 앱 정보
 
@@ -14,7 +14,7 @@ App Store Connect의 앱 정보·버전 정보에 넣을 글이에요. 기본 �
 | SKU | `eokkae-mac` | 아무 값이나 되고, 나중에 못 바꿔요. |
 | 기본 언어 | 한국어 | |
 | 카테고리 | 기본: 생산성(Productivity) / 보조: 건강 및 피트니스(Health & Fitness) 또는 비움 | 건강 및 피트니스를 기본으로 하면 1.4.1 심사가 더 엄격해서 일단 생산성으로 해요. 바꾸려면 App Store Connect와 함께 `scripts/bundle.sh`의 `LSApplicationCategoryType`(`public.app-category.healthcare-fitness`)도 바꾸세요. |
-| 가격 | 무료 | |
+| 가격 | $2.99 (미국 기준) | 다른 나라 가격은 Apple이 맞춰 정해요. 출시 직후 한 달은 임시 가격 변경으로 무료예요. 판매하려면 유료 앱 계약이 있어야 해요([checklist.md](checklist.md)). |
 | 개인정보 처리방침 URL | `https://github.com/Jonghakseo/eokkae/blob/main/docs/privacy.md` | 앱 메뉴의 **개인정보 처리방침**과 같은 주소예요(지침 5.1.1(i)). |
 | 지원 URL | `https://github.com/Jonghakseo/eokkae/issues` | |
 | 마케팅 URL (선택) | `https://github.com/Jonghakseo/eokkae` | |
@@ -68,9 +68,9 @@ Eokkae(어깨)는 Mac 카메라로 자세를 살피다가, 거북목이나 구�
 카메라는 가장 낮은 프레임 속도로 켜 두고 자세는 1초에 한 번 확인해요. 자리를 비우거나 저전력 모드면 더 드물게 확인하고, 화면이 잠기면 멈춰요.
 
 안내
-Eokkae는 자세 습관을 돕는 도구이며 의료기기가 아니에요. 질병의 진단·치료·예방 용도로 쓰지 말고, 통증이 있으면 의사와 상담하세요.
+Eokkae는 자세 습관을 돕는 생활 도구예요. 질병의 진단·치료·예방에는 쓰지 말고, 통증이 있으면 의사와 상담하세요.
 
-Eokkae는 Vitalii Elenhaupt의 오픈 소스 앱 MantisShrimp(MIT 라이선스)를 바탕으로 만들었어요. 원작자와 제휴하거나 원작자가 보증하는 앱은 아니에요. 소스 코드: https://github.com/Jonghakseo/eokkae
+Eokkae는 Vitalii Elenhaupt의 오픈 소스 앱 MantisShrimp(MIT 라이선스)를 바탕으로, 원작자와는 별도로 개발하는 앱이에요. 소스 코드: https://github.com/Jonghakseo/eokkae
 
 macOS 14 이상, Apple silicon(M1 이상) Mac에서 실행돼요.
 ```
@@ -85,4 +85,4 @@ Mac App Store에 처음 나왔어요.
 
 - 카테고리를 바꾸면 `scripts/bundle.sh`의 `LSApplicationCategoryType`도 맞추세요.
 - 설명의 기능 목록은 README의 "무엇을 알려 주나요"·"이렇게 알려 줘요"와 같아야 해요. 기능이 바뀌면 둘 다 고치세요.
-- 원작 출처 문단(지침 4.1)과 의료기기 안내 문단(지침 1.4.1)은 빼지 마세요.
+- 원작 출처 문단(지침 4.1)과 건강 안내 문단(지침 1.4.1)은 꼭 남겨 두세요.

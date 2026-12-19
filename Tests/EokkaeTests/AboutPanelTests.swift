@@ -21,8 +21,8 @@ struct AboutPanelTests {
         #expect(Self.links().contains(AppLinks.originalProject))
     }
 
-    @Test func creditsSayItIsNotAMedicalDevice() {
-        #expect(Self.credits.string.contains("의료기기가 아니며 진단·치료 용도가 아닙니다. 통증이 있으면 의사와 상담하세요."))
+    @Test func creditsCarryTheHealthNotice() {
+        #expect(Self.credits.string.contains("자세 습관을 돕는 생활 도구예요. 진단·치료에는 쓰지 말고, 통증이 있으면 의사와 상담하세요."))
     }
 
     @Test func creditsSayWhereToReadTheFullLicense() {

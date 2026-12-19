@@ -2,7 +2,7 @@
 ///
 /// `unmeasured` covers time the app saw someone but could not judge posture (calibrating,
 /// awaiting calibration). Records written before absence was tracked kept "nobody in view"
-/// as unmeasured too; those stay unmeasured rather than being guessed as absent.
+/// as unmeasured too, and they keep that state.
 public enum PostureState: CaseIterable, Hashable {
     case good
     case poor

@@ -7,7 +7,7 @@
   <p>macOS 14 이상, Apple silicon Mac 전용이에요.</p>
 </div>
 
-> Eokkae는 자세 습관을 돕는 도구이며 의료기기가 아니에요. 질병의 진단·치료·예방 용도로 쓰지 말고, 통증이 있으면 전문가와 상담하세요.
+> Eokkae는 자세 습관을 돕는 생활 도구예요. 질병의 진단·치료·예방에는 쓰지 말고, 통증이 있으면 전문가와 상담하세요.
 
 ## 무엇을 알려 주나요
 
@@ -72,7 +72,7 @@ make install   # 빌드해서 ~/Applications에 복사하고 실행해요
 | 카메라 화면 | 세로(아래까지 보임, 기본) / 가로(넓게). 화면마다 기준 자세를 따로 저장해요. |
 | 카메라… | 실시간 화면과 측정값, 한도를 보여 줘요. |
 | 통계… | 오늘·7일·30일 동안 바른 자세 / 안 좋은 자세 / 부재중 시간을 보여 줘요. |
-| Eokkae 정보 | 버전, 원작(MantisShrimp) 출처, 라이선스, 의료기기가 아니라는 안내를 보여 줘요. |
+| Eokkae 정보 | 버전, 원작(MantisShrimp) 출처, 라이선스, 건강 안내를 보여 줘요. |
 | 개인정보 처리방침 | [개인정보 처리방침](docs/privacy.md)을 브라우저로 열어요. |
 | 업데이트 확인… | 새 버전이 있는지 지금 확인해요(DMG판만). |
 | 업데이트 자동 확인 | 하루 한 번 새 버전을 확인할지 정해요(기본 켜짐, DMG판만). |
@@ -86,10 +86,10 @@ make install   # 빌드해서 ~/Applications에 복사하고 실행해요
 
 DMG판 이야기예요. 앱스토어판은 Mac App Store가 업데이트해요.
 
-- 하루에 한 번 새 버전이 있는지 확인하고, 있으면 설치할지 물어봐요. 저절로 설치하지는 않아요.
+- 하루에 한 번 새 버전이 있는지 확인하고, 있으면 설치할지 물어본 뒤 고르면 설치해요.
 - 다른 앱을 쓰는 중이면 창을 띄우지 않고, 메뉴 맨 위에 **새 버전 X.Y.Z 설치…**를 보여 주고 메뉴바 아이콘 오른쪽 위에 점을 찍어요. 그 항목을 누르면 설치 창이 떠요.
 - 메뉴의 **업데이트 확인…**으로 바로 확인할 수 있고, **업데이트 자동 확인**을 끄면 하루 한 번 확인도 멈춰요.
-- 지금 배포하는 앱은 Developer ID 서명이 아닌 임시(ad hoc) 서명이라, macOS가 업데이트한 앱을 다른 앱으로 여겨요. 그래서 업데이트할 때마다 카메라 권한을 다시 묻고, **로그인 시 실행**도 다시 켜야 할 수 있어요. Developer ID로 서명해 배포하게 되면 사라지는 문제예요.
+- 지금 배포하는 앱은 임시(ad hoc) 서명이라, macOS가 업데이트한 앱을 다른 앱으로 여겨요. 그래서 업데이트할 때마다 카메라 권한을 다시 묻고, **로그인 시 실행**도 다시 켜야 할 수 있어요. Developer ID로 서명해 배포하면 해결돼요.
 
 ## 개인정보
 
@@ -166,7 +166,7 @@ CODESIGN_IDENTITY="Developer ID Application: 이름 (팀 ID)" NOTARY_PROFILE=eok
 
 ### 앱스토어판
 
-DMG판과 같은 소스에서 빌드 변형으로 만들어요. 아직 Apple Developer Program에 가입하지 않아 제출하지는 않았고, 가입하면 바로 낼 수 있게 준비해 뒀어요. 제출 순서와 스토어 자료는 [docs/appstore](docs/appstore/README.md)에 있어요.
+DMG판과 같은 소스에서 빌드 변형으로 만들어요. 제출 순서와 스토어 자료는 [docs/appstore](docs/appstore/README.md)에 있어요.
 
 | | DMG판 (`make app`, `make dmg`, `make release`) | 앱스토어판 (`APP_STORE=1 make app`, `make appstore`) |
 | --- | --- | --- |
@@ -192,10 +192,10 @@ APP_STORE_PROFILE=<내려받은 .provisionprofile 경로> \
 make appstore
 ```
 
-`make appstore`는 앱을 샌드박스·카메라·App ID entitlements로 서명하고 프로필을 넣은 뒤, `build/appstore/Eokkae-버전.pkg`를 만들어요. Sparkle 흔적, Info.plist, 서명, pkg 내용을 검사하고, 올리지는 않아요. 올리는 방법(Transporter 또는 `xcrun altool --upload-app`)은 스크립트가 끝에 알려 주고, [제출 체크리스트](docs/appstore/checklist.md)에도 있어요. 버전 규칙은 DMG 릴리스와 같아요(태그에서 버전, 커밋 수에서 빌드 번호).
+`make appstore`는 앱을 샌드박스·카메라·App ID entitlements로 서명하고 프로필을 넣은 뒤, `build/appstore/Eokkae-버전.pkg`를 만들어요. Sparkle 흔적, Info.plist, 서명, pkg 내용까지 검사해요. 업로드는 따로 하는데, 방법(Transporter 또는 `xcrun altool --upload-app`)은 스크립트가 끝에 알려 주고 [제출 체크리스트](docs/appstore/checklist.md)에도 있어요. 버전 규칙은 DMG 릴리스와 같아요(태그에서 버전, 커밋 수에서 빌드 번호).
 
 ## 만든 사람과 라이선스
 
-Eokkae는 Vitalii Elenhaupt의 [MantisShrimp](https://github.com/veelenga/mantis-shrimp)를 바탕으로 만들었어요. 한국어 화면, 거북목 알림음, 카메라가 들어간 경고 배너와 칭찬, 하루 통계, 새 아이콘 등을 더했어요. 원작자와 제휴하거나 원작자가 보증하는 프로젝트는 아니에요.
+Eokkae는 Vitalii Elenhaupt의 [MantisShrimp](https://github.com/veelenga/mantis-shrimp)를 바탕으로 만들었어요. 한국어 화면, 거북목 알림음, 카메라가 들어간 경고 배너와 칭찬, 하루 통계, 새 아이콘 등을 더했어요. 원작자와는 별도로 개발하는 프로젝트예요.
 
 [MIT 라이선스](LICENSE)를 따라요.

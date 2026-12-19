@@ -15,8 +15,8 @@ Eokkae(어깨)는 Mac 카메라로 자세를 살펴 거북목이나 구부정한
 
 - 카메라는 자세를 살피는 데만 써요. macOS가 처음에 카메라 접근 허용 여부를 묻고, 시스템 설정 > 개인정보 보호 및 보안 > 카메라에서 언제든 끌 수 있어요.
 - 영상은 Apple의 Vision 프레임워크로 이 Mac에서만 분석해요. 보통 1초에 한 번 어깨·눈·코·귀의 위치를 찾고, 그 위치로 자세를 판정해요.
-- 영상과 사진은 파일로 저장하지 않고, 네트워크로 보내지도 않아요. 카메라 창이나 경고 배너에 나오는 화면도 그 순간에만 보여 줄 뿐 남기지 않아요.
-- 얼굴을 알아보거나 사람을 식별하지 않아요. 찾는 것은 몸의 몇몇 지점 위치뿐이에요.
+- 영상과 사진은 파일로 저장하지 않고, 네트워크로 보내지도 않아요. 카메라 창이나 경고 배너에 나오는 화면은 그 순간에만 보여 주고 바로 버려요.
+- Vision으로는 몸의 몇몇 지점 위치만 찾아요. 얼굴을 알아보거나 사람을 식별하는 기능은 쓰지 않아요.
 - 다른 앱(화상 회의 등)이 카메라를 쓰는 동안은 그 앱의 카메라 설정을 바꾸지 않고 자세 판정을 쉬어요. 메뉴의 상태 줄에 그렇게 표시해요.
 
 ## 저장하는 정보
@@ -26,7 +26,7 @@ Eokkae(어깨)는 Mac 카메라로 자세를 살펴 거북목이나 구부정한
 | 무엇을 | 내용 |
 | --- | --- |
 | 설정 | 판정 기준, 알림까지 걸리는 시간, 알림음, 배너 크기, 카메라 화면(세로·가로) |
-| 기준 자세 | 보정할 때 저장한 어깨·눈·코·귀의 화면 속 위치(비율 좌표)와, 그로부터 계산한 자세 수치. 사진이 아니라 숫자예요. |
+| 기준 자세 | 보정할 때 저장한 어깨·눈·코·귀의 화면 속 위치(비율 좌표)와, 그로부터 계산한 자세 수치. 모두 숫자예요. |
 | 자세 기록 | 1분마다 한 줄씩: 그 1분 동안 바른 자세, 문제 자세(종류별), 부재중, 판정할 수 없었던 시간이 각각 몇 초였는지. 통계 창이 이 기록으로 그래프를 그려요. |
 
 저장 위치는 판마다 달라요.
@@ -46,7 +46,7 @@ Mac App Store판은 macOS의 앱 샌드박스 안에서 실행돼서 자기 컨�
 
 - 앱이 수집한 정보를 제3자에게 제공하거나 판매하지 않아요. 애초에 개발자에게도 보내지 않아요.
 - **Mac App Store판**: 네트워크를 쓰지 않아요. 업데이트는 Mac App Store가 해요. 메뉴의 **개인정보 처리방침**을 누르면 이 문서를 기본 브라우저로 열어요(브라우저가 GitHub에 접속해요).
-- **DMG판**: 새 버전 확인에 [Sparkle](https://sparkle-project.org)을 써요. 하루에 한 번(또는 **업데이트 확인…**을 누를 때) GitHub에서 버전 목록(`appcast.xml`)을 받고, 새 버전을 설치하기로 하면 그 파일을 GitHub에서 내려받아요. 이때 GitHub로 가는 것은 일반적인 웹 요청 정보뿐이에요: IP 주소, 그리고 앱 이름과 버전이 담긴 요청 헤더(User-Agent) 같은 것들이에요. 영상, 자세 기록, 설정은 보내지 않고, Sparkle의 시스템 정보 전송(system profiling)도 쓰지 않아요. 메뉴의 **업데이트 자동 확인**을 끄면 직접 확인할 때만 접속해요. GitHub가 이 요청을 어떻게 다루는지는 [GitHub 개인정보 처리방침](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)을 따라요.
+- **DMG판**: 새 버전 확인에 [Sparkle](https://sparkle-project.org)을 써요. 하루에 한 번(또는 **업데이트 확인…**을 누를 때) GitHub에서 버전 목록(`appcast.xml`)을 받고, 새 버전을 설치하기로 하면 그 파일을 GitHub에서 내려받아요. 이때 GitHub로 가는 정보는 여느 웹 요청에나 담기는 IP 주소와, 앱 이름·버전이 담긴 요청 헤더(User-Agent)예요. 영상, 자세 기록, 설정은 보내지 않고, Sparkle의 시스템 정보 전송(system profiling)도 쓰지 않아요. 메뉴의 **업데이트 자동 확인**을 끄면 직접 확인할 때만 접속해요. GitHub가 이 요청을 어떻게 다루는지는 [GitHub 개인정보 처리방침](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)을 따라요.
 
 ## 지우는 방법
 
@@ -75,7 +75,7 @@ Eokkae는 누구의 개인정보도 수집하지 않으며, 만 14세 미만 어
 Effective December 19, 2026.
 
 - **Camera**: video is analysed on this Mac only, with Apple's Vision framework, about once a second, to find the positions of the shoulders, eyes, nose and ears. Video and images are never saved or sent anywhere. No faces are recognised and no one is identified. While another app (a video call, say) uses the camera, Eokkae leaves the camera's settings alone and pauses judging posture.
-- **Stored on this Mac only**: settings, the calibrated posture (landmark coordinates and the measurements derived from them, not images) and a per-minute posture log (seconds of good posture, of each posture issue, of absence). The DMG build keeps them in `~/Library/Preferences/dev.nookpi.eokkae.plist` and `~/Library/Application Support/Eokkae/`; the Mac App Store build, which runs in the App Sandbox, keeps them in `~/Library/Containers/dev.nookpi.eokkae/`. The two builds do not share them.
+- **Stored on this Mac only**: settings, the calibrated posture (landmark coordinates and the measurements derived from them, all numbers) and a per-minute posture log (seconds of good posture, of each posture issue, of absence). The DMG build keeps them in `~/Library/Preferences/dev.nookpi.eokkae.plist` and `~/Library/Application Support/Eokkae/`; the Mac App Store build, which runs in the App Sandbox, keeps them in `~/Library/Containers/dev.nookpi.eokkae/`. The two builds do not share them.
 - **No collection, no sharing**: no accounts, ads, analytics or crash reporting. Nothing is sent to the developer or to any third party.
 - **Network**: the Mac App Store build uses none. The DMG build contacts GitHub only to check for and download updates through Sparkle, sending only what any web request carries (IP address, a User-Agent with the app's name and version); Sparkle's system profiling is off. Turning off automatic update checks limits this to manual checks.
 - **Deleting**: Statistics > 초기화… (Reset) deletes the posture log; to remove everything, delete the app and then the files listed above (`~/Library/Containers/dev.nookpi.eokkae` for the Mac App Store build), which macOS may leave behind.

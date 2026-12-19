@@ -10,8 +10,8 @@ public enum AlertBannerDisplay: Equatable {
 /// a click, the person leaving, a pause, calibration, a settings change, or a cleared sitting alert hide the banner at once.
 public struct AlertBannerState {
     public private(set) var display = AlertBannerDisplay.hidden
-    /// Set when a settings change reset the judgement under a showing posture alert: that alert clears
-    /// because the rules changed, not because the user sat up.
+    /// Set when a settings change reset the judgement under a showing posture alert: that alert then clears
+    /// because the rules changed, and praise stays for sitting up.
     private var clearsWithoutPraise = false
 
     public init() {}

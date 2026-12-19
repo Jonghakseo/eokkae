@@ -113,7 +113,7 @@ PLIST
 
 PLIST=$OUT/Contents/Info.plist
 if [[ "$APP_STORE" == 1 ]]; then
-  # Productivity rather than Health & Fitness for now, which App Review holds to stricter rules (guideline 1.4.1).
+  # Productivity for now: App Review holds Health & Fitness apps to stricter rules (guideline 1.4.1).
   # Change it here and in App Store Connect together (docs/appstore/metadata.md).
   /usr/libexec/PlistBuddy \
     -c "Add :LSApplicationCategoryType string public.app-category.productivity" \

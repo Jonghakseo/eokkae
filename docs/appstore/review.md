@@ -11,7 +11,7 @@
 - 분석은 보통 1초에 한 번, 자리를 비우거나 저전력 모드면 2초에 한 번이에요. 화면이 잠기면 멈춰요.
 - 처음 실행하면 카메라 권한을 묻고, 카메라 창이 열려 보정을 안내해요.
 - 로그인 시 실행은 사용자가 메뉴에서 켤 때만 등록해요(지침 2.4.5(iii)).
-- 의료기기가 아니고, 원작(MantisShrimp, MIT) 출처를 앱 정보 창에 밝혀요.
+- 앱 정보 창에 건강 안내(진단·치료에 쓰지 말고, 통증이 있으면 의사와 상담)와 원작(MantisShrimp, MIT) 출처를 밝혀요.
 - 시험 방법: 보정 → 고개를 앞으로 내밀기 → 메뉴바 아이콘 변화와 배너 확인. 기다리기 어려우면 '알림까지'를 30초로.
 
 ```
@@ -34,7 +34,7 @@ How to test
 
 Other notes
 - 로그인 시 실행 (Launch at Login) is off by default and is registered with SMAppService only when the user turns it on in the menu.
-- Eokkae is not a medical device and makes no diagnostic or treatment claims; the About panel and the description say so and advise seeing a doctor for pain.
+- Eokkae is an everyday tool for posture habits and makes no diagnostic or treatment claims. The About panel and the description tell users to keep it out of diagnosis and treatment and to see a doctor for pain.
 - Eokkae is based on the open-source app MantisShrimp by Vitalii Elenhaupt (MIT License), credited in the About panel. The source code is public: https://github.com/Jonghakseo/eokkae
 - The user interface is in Korean.
 ```

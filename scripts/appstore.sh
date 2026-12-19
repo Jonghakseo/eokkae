@@ -10,7 +10,7 @@
 #
 # DRY_RUN=1 builds the same structure without any of them, from any commit: signed with APP_STORE_SIGN_IDENTITY or
 # the keychain's Apple Development identity (ad hoc when there is none), with a profile only when given, and an
-# unsigned package unless APP_STORE_INSTALLER_IDENTITY is set. Such a package is for checking, not for upload.
+# unsigned package unless APP_STORE_INSTALLER_IDENTITY is set. Use such a package only for checks.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -198,7 +198,7 @@ if grep -q '/\._' <<< "$(pkgutil --payload-files "$UNSIGNED_PKG")"; then
 fi
 if [[ -n "${APP_STORE_INSTALLER_IDENTITY:-}" ]]; then
   productsign --sign "$APP_STORE_INSTALLER_IDENTITY" "$UNSIGNED_PKG" "$PKG" >/dev/null
-  # An App Store installer certificate is not one Gatekeeper trusts, so only check that the package is signed.
+  # Gatekeeper trusts only Developer ID installer certificates, so this checks just that the package is signed.
   grep -q "Status: signed" <<< "$(pkgutil --check-signature "$PKG" || true)" || fail "$PKG has no installer signature."
 else
   mv "$UNSIGNED_PKG" "$PKG"
