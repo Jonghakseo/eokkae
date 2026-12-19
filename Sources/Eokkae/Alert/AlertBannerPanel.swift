@@ -70,6 +70,11 @@ final class AlertBannerPanel {
         if panel.isVisible { resizeToFit() }
     }
 
+    /// The banner's drawing, for rendering it off screen (the App Store screenshots); the app only shows the panel.
+    var contentView: NSView {
+        content
+    }
+
     /// The size the banner takes for what it shows now.
     var contentSize: NSSize {
         content.layoutSubtreeIfNeeded()

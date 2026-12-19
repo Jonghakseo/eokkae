@@ -12,7 +12,7 @@ TEST_FLAGS = -Xswiftc -F$(TESTING_FRAMEWORKS) -Xlinker -F$(TESTING_FRAMEWORKS) \
 	-Xswiftc -plugin-path -Xswiftc $(TESTING_PLUGINS)
 endif
 
-.PHONY: build test app dmg release appstore run install
+.PHONY: build test app dmg release appstore screenshots run install
 
 build:
 	swift build
@@ -38,6 +38,13 @@ release:
 # APP_STORE_* settings that scripts/appstore.sh lists; DRY_RUN=1 builds it unsigned, for checking only.
 appstore:
 	scripts/appstore.sh
+
+# The App Store screenshots in docs/appstore/screenshots/, drawn by a test from the real app views with a drawn camera
+# picture and made-up records (docs/appstore/screenshots.md). Without EOKKAE_SCREENSHOTS that test does nothing.
+SCREENSHOTS_DIR = docs/appstore/screenshots
+screenshots:
+	rm -f $(SCREENSHOTS_DIR)/*.png
+	EOKKAE_SCREENSHOTS=$(CURDIR)/$(SCREENSHOTS_DIR) swift test $(TEST_FLAGS) --filter AppStoreScreenshots
 
 run: app
 	open $(APP)

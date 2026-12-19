@@ -8,6 +8,7 @@ final class AlertCameraView: NSView {
 
     private let overlay = AlertLandmarkOverlay()
     private var previewLayer: AVCaptureVideoPreviewLayer?
+    private var stillLayer: CALayer?
     private var metrics: BannerMetrics
     private var frameSize = CGSize.zero
     private lazy var widthConstraint = widthAnchor.constraint(equalToConstant: 0)
@@ -48,6 +49,20 @@ final class AlertCameraView: NSView {
         needsLayout = true
     }
 
+    /// Shows a still picture, laid out as the camera's (mirrored) preview would be, in place of the live preview.
+    /// The app never calls it; it lets the banner be drawn off screen, e.g. for the App Store screenshots.
+    func showStill(_ image: CGImage) {
+        let still = stillLayer ?? CALayer()
+        still.contents = image
+        still.contentsGravity = .resizeAspect
+        if stillLayer == nil {
+            layer?.insertSublayer(still, below: overlay)
+            stillLayer = still
+        }
+        fit(to: CGSize(width: image.width, height: image.height))
+        needsLayout = true
+    }
+
     /// Returns true when the thumbnail changed size, so the banner can refit.
     @discardableResult
     func fit(to size: CGSize) -> Bool {
@@ -70,6 +85,7 @@ final class AlertCameraView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         previewLayer?.frame = bounds
+        stillLayer?.frame = bounds
         overlay.frame = bounds
         CATransaction.commit()
     }
