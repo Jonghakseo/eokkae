@@ -15,6 +15,9 @@ public struct MonitorSettings: Codable, Equatable {
     public var baselines: [CameraFraming: PostureMetrics]
     /// The pose saved at calibration, drawn as a ghost on the alert. Missing for calibrations made before it existed.
     public var baselineLandmarks: [CameraFraming: BodyLandmarks]
+    /// The frame size the baseline was measured in. Missing for calibrations made before it was kept,
+    /// which were all taken in the format Eokkae chose.
+    public var baselineFrameSizes: [CameraFraming: CGSize]
 
     public init(
         sensitivity: Sensitivity = defaultSensitivity,
@@ -32,6 +35,7 @@ public struct MonitorSettings: Codable, Equatable {
         baselines = [:]
         baselines[cameraFraming] = baseline
         baselineLandmarks = [:]
+        baselineFrameSizes = [:]
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -42,6 +46,7 @@ public struct MonitorSettings: Codable, Equatable {
         case cameraFraming
         case baselines
         case baselineLandmarks
+        case baselineFrameSizes
         case legacyBaseline = "baseline"
     }
 
@@ -54,6 +59,7 @@ public struct MonitorSettings: Codable, Equatable {
         cameraFraming = try container.decodeIfPresent(CameraFraming.self, forKey: .cameraFraming) ?? Self.defaultCameraFraming
         baselines = try container.decodeIfPresent([CameraFraming: PostureMetrics].self, forKey: .baselines) ?? [:]
         baselineLandmarks = try container.decodeIfPresent([CameraFraming: BodyLandmarks].self, forKey: .baselineLandmarks) ?? [:]
+        baselineFrameSizes = try container.decodeIfPresent([CameraFraming: CGSize].self, forKey: .baselineFrameSizes) ?? [:]
         try mergeLegacyBaseline(from: container)
     }
 
@@ -71,6 +77,7 @@ public struct MonitorSettings: Codable, Equatable {
         try container.encode(cameraFraming, forKey: .cameraFraming)
         try container.encode(baselines, forKey: .baselines)
         try container.encode(baselineLandmarks, forKey: .baselineLandmarks)
+        try container.encode(baselineFrameSizes, forKey: .baselineFrameSizes)
     }
 
     public var baseline: PostureMetrics? {
@@ -81,6 +88,11 @@ public struct MonitorSettings: Codable, Equatable {
     public var baselineLandmark: BodyLandmarks? {
         get { baselineLandmarks[cameraFraming] }
         set { baselineLandmarks[cameraFraming] = newValue }
+    }
+
+    public var baselineFrameSize: CGSize? {
+        get { baselineFrameSizes[cameraFraming] }
+        set { baselineFrameSizes[cameraFraming] = newValue }
     }
 
     public var isCalibrated: Bool {

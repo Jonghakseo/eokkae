@@ -40,4 +40,15 @@ struct PostureDeviationsTests {
         let metrics = PostureMetrics(shoulderTilt: 0, shoulderWidth: 0.5)
         #expect(PostureDeviations(metrics: metrics, baseline: baseline).leanRatio == nil)
     }
+
+    @Test func leanIsNotJudgedWhenTheFrameScaleDiffers() {
+        let baseline = PostureMetrics(shoulderTilt: 0.02, shoulderWidth: 0.4, headHeight: 0.6, headTilt: 0.01)
+        let metrics = PostureMetrics(shoulderTilt: 0.05, shoulderWidth: 0.6, headHeight: 0.5, headTilt: -0.04)
+        let evaluator = PostureEvaluator(baseline: baseline, thresholds: thresholds)
+        let deviations = evaluator.deviations(of: metrics, isScaleComparable: false)
+        #expect(deviations.leanRatio == nil)
+        #expect(abs((deviations.headDrop ?? 0) - 0.1) < 1e-9)
+        #expect(evaluator.evaluate(metrics).contains(.leaningIn))
+        #expect(!evaluator.evaluate(metrics, isScaleComparable: false).contains(.leaningIn))
+    }
 }

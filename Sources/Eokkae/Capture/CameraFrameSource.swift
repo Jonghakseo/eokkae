@@ -11,7 +11,9 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
     private static let log = Logger(subsystem: "dev.nookpi.eokkae", category: "camera")
 
-    var onFrame: ((CVPixelBuffer) -> Void)?
+    /// Each frame comes with the size of the format Eokkae would choose (the reference). It differs from the
+    /// frame's own size while another app runs the camera in a format of its own.
+    var onFrame: ((CVPixelBuffer, CGSize) -> Void)?
 
     private let session = AVCaptureSession()
     /// Owns the session setup and every camera-side property below up to the preview ones.
@@ -25,7 +27,14 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     private var isSessionConfigured = false
     private var lastBufferSize = CGSize.zero
     private var desiredSize = CGSize.zero
+    private var referenceSize: CGSize?
     private var reapplyPolicy = FormatReapplyPolicy()
+    private var control = CameraControlPolicy()
+    /// What `applyFormat` left on the device, read back from it, so a change by another app can be told apart.
+    private var appliedFormat: AVCaptureDevice.Format?
+    private var appliedMinFrameDuration = CMTime.invalid
+    private var deviceObservations: [NSKeyValueObservation] = []
+    private var reclaimTimer: DispatchSourceTimer?
 
     init(framing: CameraFraming) {
         self.framing = framing
@@ -44,15 +53,16 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
             await MainActor.run { didConfigureSession() }
         }
         queue.async { [weak self] in
-            guard let self else { return }
-            self.session.startRunning()
-            self.reapplyPolicy.reset()
-            self.applyFormat()
+            self?.startSession()
         }
     }
 
     func stop() {
-        queue.async { [session] in session.stopRunning() }
+        queue.async { [weak self] in
+            guard let self else { return }
+            self.cancelReclaimCheck()
+            self.session.stopRunning()
+        }
     }
 
     func setMode(_ mode: CameraMode) {
@@ -64,9 +74,11 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
     func setFraming(_ framing: CameraFraming) {
         queue.async { [weak self] in
-            self?.framing = framing
-            self?.reapplyPolicy.reset()
-            self?.applyFormat()
+            guard let self else { return }
+            self.framing = framing
+            self.updateReferenceSize()
+            self.reapplyPolicy.reset()
+            self.applyFormat()
         }
     }
 
@@ -86,20 +98,26 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        logBufferSizeIfChanged(pixelBuffer)
-        onFrame?(pixelBuffer)
+        let size = CGSize(width: CVPixelBufferGetWidth(pixelBuffer), height: CVPixelBufferGetHeight(pixelBuffer))
+        logBufferSizeIfChanged(size)
+        reapplyFormatIfFramesMismatch(size)
+        onFrame?(pixelBuffer, referenceSize ?? size)
     }
 
-    private func logBufferSizeIfChanged(_ buffer: CVPixelBuffer) {
-        let size = CGSize(width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer))
+    private func logBufferSizeIfChanged(_ size: CGSize) {
         if size != lastBufferSize {
             lastBufferSize = size
             Self.log.notice("frames now \(Int(size.width))x\(Int(size.height))")
         }
-        reapplyFormatIfFramesMismatch(size)
     }
 
     private func reapplyFormatIfFramesMismatch(_ size: CGSize) {
+        guard control.mayConfigureDevice else { return }
+        // Frames of another size while the device no longer has Eokkae's settings: another app changed them.
+        if !deviceHasAppliedSettings() {
+            yieldIfChangedByAnotherApp()
+            return
+        }
         let now = ProcessInfo.processInfo.systemUptime
         guard reapplyPolicy.shouldReapply(actual: size, desired: desiredSize, now: now) else { return }
         applyFormat()
@@ -120,7 +138,124 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
         try addInputAndOutput(for: camera)
         device = camera
+        updateReferenceSize()
+        observeConfiguration(of: camera)
         return true
+    }
+
+    /// Runs on `queue`. Asks whether another app runs the camera while Eokkae's session is still stopped,
+    /// because once it runs the system's answer includes Eokkae itself.
+    private func startSession() {
+        guard let device else { return }
+        if !session.isRunning {
+            control.sessionWillStart(othersRunning: CameraActivity.isRunningSomewhere(uniqueID: device.uniqueID))
+            startRunningKeepingFormat()
+        }
+        if control.mayConfigureDevice {
+            reapplyPolicy.reset()
+            applyFormat()
+        } else {
+            Self.log.notice("camera in use by another app: keeping its \(Self.describe(device), privacy: .public) as it is")
+            scheduleReclaimCheck()
+        }
+    }
+
+    /// A session that starts on its own resets the camera to its default format, which would change the video
+    /// of a call already running.
+    private func startRunningKeepingFormat() {
+        holdingFormat { session.startRunning() }
+    }
+
+    /// Runs on `queue`. The session resets the camera to its default format when it starts or gains a connection,
+    /// unless the device is held with its current values; this keeps both Eokkae's and another app's settings.
+    private func holdingFormat<T>(_ body: () -> T) -> T {
+        guard let device else { return body() }
+        do {
+            try device.lockForConfiguration()
+        } catch {
+            Self.log.error("could not hold the camera format: \(error.localizedDescription)")
+            return body()
+        }
+        defer { device.unlockForConfiguration() }
+        device.activeFormat = device.activeFormat
+        device.activeVideoMinFrameDuration = device.activeVideoMinFrameDuration
+        return body()
+    }
+
+    private func observeConfiguration(of device: AVCaptureDevice) {
+        // Eokkae's own changes also arrive here, while `applyFormat` runs on `queue`; handled after it, they
+        // match what it applied and are ignored.
+        let changed: (AVCaptureDevice) -> Void = { [weak self] _ in
+            self?.queue.async { self?.yieldIfChangedByAnotherApp() }
+        }
+        deviceObservations = [
+            device.observe(\.activeFormat) { device, _ in changed(device) },
+            device.observe(\.activeVideoMinFrameDuration) { device, _ in changed(device) },
+        ]
+    }
+
+    /// Runs on `queue`.
+    private func deviceHasAppliedSettings() -> Bool {
+        guard let device, let appliedFormat else { return true }
+        return device.activeFormat == appliedFormat
+            && CMTimeCompare(device.activeVideoMinFrameDuration, appliedMinFrameDuration) == 0
+    }
+
+    /// Runs on `queue`.
+    private func yieldIfChangedByAnotherApp() {
+        guard session.isRunning, let device else { return }
+        guard control.deviceChanged(matchesApplied: deviceHasAppliedSettings()) else { return }
+        Self.log.notice("another app changed the camera to \(Self.describe(device), privacy: .public): leaving it as it is")
+        scheduleReclaimCheck()
+    }
+
+    /// Runs on `queue`. While another app has the camera, Eokkae looks now and then whether it has finished:
+    /// its own session stops for a moment so the system's answer is about the others only.
+    private func scheduleReclaimCheck() {
+        cancelReclaimCheck()
+        let interval = CameraControlPolicy.reclaimCheckInterval
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + interval, repeating: interval)
+        timer.setEventHandler { [weak self] in self?.checkForReclaim() }
+        timer.resume()
+        reclaimTimer = timer
+    }
+
+    private func cancelReclaimCheck() {
+        reclaimTimer?.cancel()
+        reclaimTimer = nil
+    }
+
+    private func checkForReclaim() {
+        guard let device, !control.mayConfigureDevice, session.isRunning else {
+            cancelReclaimCheck()
+            return
+        }
+        session.stopRunning()
+        let othersRunning = CameraActivity.isRunningSomewhere(uniqueID: device.uniqueID)
+        let reclaimed = control.reclaimChecked(othersRunning: othersRunning)
+        startRunningKeepingFormat()
+        guard reclaimed else { return }
+        cancelReclaimCheck()
+        Self.log.notice("the other app has stopped using the camera: applying Eokkae's format again")
+        reapplyPolicy.reset()
+        applyFormat()
+    }
+
+    private func updateReferenceSize() {
+        guard let device, let format = CameraFormatSelector.bestFormat(for: framing, among: device.formats) else {
+            referenceSize = nil
+            return
+        }
+        let dimensions = format.formatDescription.dimensions
+        referenceSize = CGSize(width: Int(dimensions.width), height: Int(dimensions.height))
+    }
+
+    private static func describe(_ device: AVCaptureDevice) -> String {
+        let size = device.activeFormat.formatDescription.dimensions
+        let duration = device.activeVideoMinFrameDuration
+        let rate = duration.isValid && duration.seconds > 0 ? Int((1 / duration.seconds).rounded()) : 0
+        return "\(size.width)x\(size.height) at \(rate) fps"
     }
 
     @MainActor
@@ -148,7 +283,14 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
 
     @MainActor
     private func makePreviewLayer() -> AVCaptureVideoPreviewLayer {
-        let layer = AVCaptureVideoPreviewLayer(session: session)
+        // A new layer adds a connection, and the session then resets the camera to its default format.
+        let layer = queue.sync { [session] in
+            holdingFormat {
+                session.beginConfiguration()
+                defer { session.commitConfiguration() }
+                return AVCaptureVideoPreviewLayer(session: session)
+            }
+        }
         layer.videoGravity = .resizeAspect
         Self.applyMirroring(to: layer)
         return layer
@@ -162,8 +304,9 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         connection.isVideoMirrored = true
     }
 
+    /// Runs on `queue`. Never while another app runs the camera: the format would change its video too.
     private func applyFormat() {
-        guard let device else { return }
+        guard let device, control.mayConfigureDevice else { return }
         reapplyPolicy.recordApply(at: ProcessInfo.processInfo.systemUptime)
         do {
             try device.lockForConfiguration()
@@ -176,6 +319,8 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
                 }
             }
             device.activeVideoMinFrameDuration = Self.frameDuration(for: mode.profile.frameRate, on: device)
+            appliedFormat = device.activeFormat
+            appliedMinFrameDuration = device.activeVideoMinFrameDuration
         } catch {
             Self.log.error("camera configuration failed: \(error.localizedDescription)")
         }

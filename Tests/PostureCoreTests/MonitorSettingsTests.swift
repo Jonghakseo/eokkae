@@ -61,4 +61,23 @@ struct MonitorSettingsTests {
         #expect(decoded.baselineLandmark == nil)
         #expect(decoded.bannerSize == .medium)
     }
+
+    @Test func keepsTheBaselineFrameSizePerCameraViewAndRoundTrips() throws {
+        var settings = MonitorSettings(cameraFraming: .portrait)
+        settings.baselineFrameSize = CGSize(width: 1280, height: 720)
+        settings.cameraFraming = .landscape
+        #expect(settings.baselineFrameSize == nil)
+        settings.cameraFraming = .portrait
+        let decoded = try JSONDecoder().decode(MonitorSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded.baselineFrameSize == CGSize(width: 1280, height: 720))
+        #expect(decoded == settings)
+    }
+
+    @Test func settingsSavedBeforeFrameSizesHaveNone() throws {
+        let saved = Data(#"{"alertDelay":"1m","sensitivity":"medium","baselines":["portrait",{"shoulderTilt":0.01,"shoulderWidth":0.4}],"cameraFraming":"portrait"}"#.utf8)
+        let decoded = try JSONDecoder().decode(MonitorSettings.self, from: saved)
+        #expect(decoded.baselineFrameSizes.isEmpty)
+        #expect(decoded.isCalibrated)
+    }
 }
+

@@ -6,6 +6,8 @@ import PostureCore
 struct AnalyzedFrame {
     let detection: FrameDetection?
     let frameSize: CGSize
+    /// The size of the format Eokkae would choose; the metrics are measured as if the frame had its shape.
+    let referenceSize: CGSize
 }
 
 final class FrameAnalyzer: @unchecked Sendable {
@@ -26,13 +28,16 @@ final class FrameAnalyzer: @unchecked Sendable {
         set { throttle.withLock { $0.interval = newValue } }
     }
 
-    func analyze(_ buffer: CVPixelBuffer) -> AnalyzedFrame? {
+    /// The landmarks stay in the frame's own coordinates for drawing over the video; only the metrics are
+    /// brought to the reference shape, so they compare with a baseline whatever format another app picked.
+    func analyze(_ buffer: CVPixelBuffer, referenceSize: CGSize) -> AnalyzedFrame? {
         guard claimSlot(at: ProcessInfo.processInfo.systemUptime) else { return nil }
         let frameSize = CGSize(width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer))
         let detection = detector.detect(in: buffer).flatMap { landmarks in
-            PostureMetrics(landmarks: landmarks).map { FrameDetection(landmarks: landmarks, metrics: $0) }
+            let measured = FrameGeometry.reprojected(landmarks, from: frameSize, to: referenceSize)
+            return PostureMetrics(landmarks: measured).map { FrameDetection(landmarks: landmarks, metrics: $0) }
         }
-        return AnalyzedFrame(detection: detection, frameSize: frameSize)
+        return AnalyzedFrame(detection: detection, frameSize: frameSize, referenceSize: referenceSize)
     }
 
     private func claimSlot(at time: TimeInterval) -> Bool {

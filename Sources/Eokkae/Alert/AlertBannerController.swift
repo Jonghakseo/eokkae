@@ -189,7 +189,7 @@ final class AlertBannerController {
     }
 
     private func ghost(for analysis: FrameAnalysis) -> BodyLandmarks? {
-        if let saved = monitor.settings.baselineLandmark { return saved }
+        if let saved = monitor.settings.baselineLandmark { return analysis.isBaselineFrame ? saved : nil }
         // Calibrations made before poses were saved have no ghost. The preview borrows the first pose it sees
         // so the drawing can still be checked; it is never saved.
         guard preview != .off else { return nil }
