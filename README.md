@@ -38,6 +38,8 @@
 
 Apple silicon(M1 이상) Mac 전용이에요. 앱은 arm64로만 빌드해서 Intel Mac에서는 실행되지 않아요.
 
+Mac App Store판도 준비하고 있어요. 나오면 App Store에서 설치하고 업데이트할 수 있어요(아래 [앱스토어판](#앱스토어판)).
+
 ### 앱 파일(DMG)로 설치
 
 1. [Releases](../../releases)에서 `Eokkae-버전.dmg`를 내려받아 열고, Eokkae를 Applications 폴더로 끌어다 놓으세요.
@@ -69,8 +71,10 @@ make install   # 빌드해서 ~/Applications에 복사하고 실행해요
 | 카메라 화면 | 세로(아래까지 보임, 기본) / 가로(넓게). 화면마다 기준 자세를 따로 저장해요. |
 | 카메라… | 실시간 화면과 측정값, 한도를 보여 줘요. |
 | 통계… | 오늘·7일·30일 동안 바른 자세 / 안 좋은 자세 / 부재중 시간을 보여 줘요. |
-| 업데이트 확인… | 새 버전이 있는지 지금 확인해요. |
-| 업데이트 자동 확인 | 하루 한 번 새 버전을 확인할지 정해요(기본 켜짐). |
+| Eokkae 정보 | 버전, 원작(MantisShrimp) 출처, 라이선스, 의료기기가 아니라는 안내를 보여 줘요. |
+| 개인정보 처리방침 | [개인정보 처리방침](docs/privacy.md)을 브라우저로 열어요. |
+| 업데이트 확인… | 새 버전이 있는지 지금 확인해요(DMG판만). |
+| 업데이트 자동 확인 | 하루 한 번 새 버전을 확인할지 정해요(기본 켜짐, DMG판만). |
 | 로그인 시 실행 | 로그인할 때 앱을 켜요. |
 
 ## 통계
@@ -79,17 +83,22 @@ make install   # 빌드해서 ~/Applications에 복사하고 실행해요
 
 ## 업데이트
 
+DMG판 이야기예요. 앱스토어판은 Mac App Store가 업데이트해요.
+
 - 하루에 한 번 새 버전이 있는지 확인하고, 있으면 설치할지 물어봐요. 저절로 설치하지는 않아요.
 - 메뉴의 **업데이트 확인…**으로 바로 확인할 수 있고, **업데이트 자동 확인**을 끄면 하루 한 번 확인도 멈춰요.
 - 지금 배포하는 앱은 Developer ID 서명이 아닌 임시(ad hoc) 서명이라, macOS가 업데이트한 앱을 다른 앱으로 여겨요. 그래서 업데이트할 때마다 카메라 권한을 다시 묻고, **로그인 시 실행**도 다시 켜야 할 수 있어요. Developer ID로 서명해 배포하게 되면 사라지는 문제예요.
 
 ## 개인정보
 
+자세한 내용은 [개인정보 처리방침](docs/privacy.md)에 있어요.
+
 - 카메라 영상은 Apple Vision으로 이 Mac에서만 분석하고, 저장하거나 전송하지 않아요.
-- 네트워크는 업데이트를 확인할 때만 써요. GitHub에서 버전 목록(`appcast.xml`)을 받고, 새 버전을 설치할 때 그 파일을 내려받아요. 영상이나 자세 기록은 보내지 않고, Sparkle의 시스템 정보 전송(system profiling)도 쓰지 않아요. 메뉴에서 **업데이트 자동 확인**을 끄면 직접 확인할 때만 접속해요.
+- DMG판은 업데이트를 확인할 때만 네트워크를 써요. 앱스토어판은 네트워크를 쓰지 않아요. GitHub에서 버전 목록(`appcast.xml`)을 받고, 새 버전을 설치할 때 그 파일을 내려받아요. 영상이나 자세 기록은 보내지 않고, Sparkle의 시스템 정보 전송(system profiling)도 쓰지 않아요. 메뉴에서 **업데이트 자동 확인**을 끄면 직접 확인할 때만 접속해요.
 - 저장하는 것은 두 가지뿐이고 모두 이 Mac 안에 있어요.
   - 설정과 기준 자세(어깨·눈·코·귀의 위치 비율): `defaults read dev.nookpi.eokkae`
   - 1분마다 한 줄씩 쌓는 자세 기록: `~/Library/Application Support/Eokkae/history/`
+  - 앱스토어판은 샌드박스 안에서 실행돼서 둘 다 `~/Library/Containers/dev.nookpi.eokkae/Data/Library/` 아래(`Preferences/`, `Application Support/Eokkae/history/`)에 있어요.
 - 통계 창의 **초기화…**로 기록을 지울 수 있어요.
 
 ## 배터리
@@ -103,6 +112,7 @@ make build
 make test
 make install   # 빌드해서 ~/Applications에 복사하고 실행
 make dmg       # 배포용 DMG를 build/에 만들어요(임시 서명)
+make appstore  # 앱스토어 제출용 pkg를 build/appstore/에 만들어요(아래 앱스토어판)
 ```
 
 - `open ~/Applications/Eokkae.app --args --preview-alert`: 판정과 상관없이 경고 배너와 칭찬을 소리 없이 시연해요.
@@ -147,6 +157,36 @@ rm eokkae-sparkle-key
 xcrun notarytool store-credentials eokkae --apple-id <Apple ID> --team-id <팀 ID>
 CODESIGN_IDENTITY="Developer ID Application: 이름 (팀 ID)" NOTARY_PROFILE=eokkae make release
 ```
+
+### 앱스토어판
+
+DMG판과 같은 소스에서 빌드 변형으로 만들어요. 아직 Apple Developer Program에 가입하지 않아 제출하지는 않았고, 가입하면 바로 낼 수 있게 준비해 뒀어요. 제출 순서와 스토어 자료는 [docs/appstore](docs/appstore/README.md)에 있어요.
+
+| | DMG판 (`make app`, `make dmg`, `make release`) | 앱스토어판 (`APP_STORE=1 make app`, `make appstore`) |
+| --- | --- | --- |
+| 업데이트 | Sparkle로 GitHub에서 | Mac App Store가 해요. Sparkle 코드·프레임워크가 아예 없어요(심사 지침 2.4.5). |
+| 메뉴 | 업데이트 확인·자동 확인 있음 | 업데이트 항목 없음 |
+| 샌드박스 | 아님 | App Sandbox + 카메라 권한(`scripts/Eokkae-AppStore.entitlements`) |
+| 설정·기록 위치 | `~/Library/Preferences`, `~/Library/Application Support/Eokkae` | `~/Library/Containers/dev.nookpi.eokkae/Data/Library/…` |
+| 결과물 | `build/Eokkae.app`, DMG | `build/appstore/Eokkae.app`, `build/appstore/Eokkae-버전.pkg` |
+
+번들 ID는 같지만 앱스토어판은 자기 컨테이너에만 저장하므로 **두 판의 설정과 기록은 공유되지 않아요.** 앱스토어판을 처음 켜면 다시 보정해야 해요. 둘이 동시에 실행될 수도 있어요(한 번에 하나만 실행하는 잠금 파일 위치가 달라서).
+
+앱스토어판 빌드는 아이콘을 에셋 카탈로그(`Assets.car`)로도 넣어서 Xcode의 `actool`이 필요해요. DMG판은 지금처럼 명령줄 도구만 있으면 돼요.
+
+```sh
+APP_STORE=1 make app           # build/appstore/Eokkae.app: 이 Mac의 Apple Development 인증서로 서명해서 바로 실행돼요
+DRY_RUN=1 make appstore        # 서명 정보 없이 pkg 구조만 만들어 검사해요(올리면 안 돼요)
+
+# 가입 후, vX.Y.Z 태그를 단 깨끗한 커밋에서:
+APP_STORE_TEAM_ID=<팀 ID> \
+APP_STORE_SIGN_IDENTITY="Apple Distribution: 이름 (팀 ID)" \
+APP_STORE_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: 이름 (팀 ID)" \
+APP_STORE_PROFILE=<내려받은 .provisionprofile 경로> \
+make appstore
+```
+
+`make appstore`는 앱을 샌드박스·카메라·App ID entitlements로 서명하고 프로필을 넣은 뒤, `build/appstore/Eokkae-버전.pkg`를 만들어요. Sparkle 흔적, Info.plist, 서명, pkg 내용을 검사하고, 올리지는 않아요. 올리는 방법(Transporter 또는 `xcrun altool --upload-app`)은 스크립트가 끝에 알려 주고, [제출 체크리스트](docs/appstore/checklist.md)에도 있어요. 버전 규칙은 DMG 릴리스와 같아요(태그에서 버전, 커밋 수에서 빌드 번호).
 
 ## 만든 사람과 라이선스
 
