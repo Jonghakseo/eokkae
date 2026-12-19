@@ -17,6 +17,7 @@ enum LegacyDataMigration {
 
     static func run(settingsStore: SettingsStore) {
         // A run pointed at another history folder is a check: it must leave the user's data where it is.
+        // Its settings live in their own suite (see `SettingsStore.forCurrentRun`), so nothing is imported either.
         guard !FileHistoryStore.hasDirectoryOverride() else { return }
         for app in legacyApps {
             if let legacyDefaults = UserDefaults(suiteName: app.bundleID) {

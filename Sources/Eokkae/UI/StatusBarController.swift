@@ -2,8 +2,9 @@ import AppKit
 import PostureCore
 
 @MainActor
-final class StatusBarController: NSObject, NSMenuDelegate {
-    private static let menuWidth: CGFloat = 360
+final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation {
+    /// Wide enough for the denied-permission hint on one line (see StatusTextTests).
+    static let menuWidth: CGFloat = 376
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let monitor: PostureMonitor
@@ -128,12 +129,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     private func renderOptions(_ snapshot: MonitorSnapshot) {
-        pauseItem.title = snapshot.phase == .paused ? "다시 시작" : "일시정지"
+        pauseItem.title = monitor.isRunning ? "일시정지" : "다시 시작"
         launchAtLoginItem.state = LaunchAtLogin.isEnabled ? .on : .off
         sensitivityMenu.update(selected: monitor.settings.sensitivity)
         framingMenu.update(selected: monitor.settings.cameraFraming)
         alertDelayMenu.update(selected: monitor.settings.alertDelay)
         alertSoundMenu.update(selected: monitor.settings.alertSound)
+    }
+
+    /// While the permission prompt is up the camera is neither running nor pausable, so the toggle waits.
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem === pauseItem else { return true }
+        return monitor.snapshot.phase != .awaitingCameraPermission
     }
 
     @objc private func showCamera() {

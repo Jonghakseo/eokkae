@@ -8,6 +8,7 @@ final class CameraPreviewView: NSView {
     private static let buttonMargin: CGFloat = 12
     private static let calibrateTitle = "보정"
     private static let calibratingTitle = "보정 중…"
+    private static let pendingTitle = "보정 대기 중…"
 
     var onCalibrate: (() -> Void)?
 
@@ -43,9 +44,10 @@ final class CameraPreviewView: NSView {
         needsLayout = true
     }
 
-    func setCalibrating(_ isCalibrating: Bool) {
-        calibrateButton.title = isCalibrating ? Self.calibratingTitle : Self.calibrateTitle
-        calibrateButton.isEnabled = !isCalibrating
+    /// `isPending` means calibration was asked for and waits for the camera, e.g. for the permission prompt.
+    func setCalibrating(_ isCalibrating: Bool, isPending: Bool) {
+        calibrateButton.title = isCalibrating ? Self.calibratingTitle : isPending ? Self.pendingTitle : Self.calibrateTitle
+        calibrateButton.isEnabled = !isCalibrating && !isPending
         needsLayout = true
     }
 

@@ -21,6 +21,8 @@ final class PostureMonitor {
     private var observers: [(MonitorSnapshot) -> Void] = []
     private var judgementResetObservers: [() -> Void] = []
     private var startTask: Task<Void, Never>?
+    /// Bumped by every start and pause, so a start that `pause()` gave up on knows it is stale.
+    private var startGeneration = 0
     private var frameAnalysisHandlers: [PreviewClient: (FrameAnalysis) -> Void] = [:]
     private let settingsStore: SettingsStore
     private let recorder: PostureRecorder
@@ -29,6 +31,7 @@ final class PostureMonitor {
     private var evaluator: PostureEvaluator
     private var sustained = SustainedIssueDetector(onsetDelay: MonitorTiming.Detection.onsetDelay, releaseDelay: MonitorTiming.Detection.releaseDelay)
     private var calibrator = MetricsCalibrator(duration: MonitorTiming.Camera.calibrationDuration)
+    private var deferredCalibration = DeferredCalibration()
     private var alerts: AlertCenter
     private var presence = PresenceTracker()
     private var detectionHold = LastValueHold<FrameDetection>(duration: MonitorTiming.Detection.hold)
@@ -71,33 +74,49 @@ final class PostureMonitor {
         if CameraFrameSource.isAwaitingPermission {
             publish(phase: .awaitingCameraPermission)
         }
+        startGeneration += 1
+        let generation = startGeneration
         startTask = Task {
+            let result: Result<Void, Error>
             do {
                 try await camera.start()
-                guard !Task.isCancelled else {
-                    camera.stop()
-                    return
-                }
-                isRunning = true
-                suspendedWhileRunning = false
-                publish(phase: .personNotVisible)
-            } catch CameraFrameSource.CameraError.accessDenied {
-                guard !Task.isCancelled else { return }
-                publish(phase: .cameraPermissionDenied)
+                result = .success(())
             } catch {
-                guard !Task.isCancelled else { return }
-                publish(phase: .cameraUnavailable)
+                result = .failure(error)
+            }
+            guard generation == startGeneration else {
+                // `pause()` gave up on this start. Switch the camera back off only if no newer start wants it.
+                if case .success = result, !isRunning, startTask == nil { camera.stop() }
+                return
             }
             startTask = nil
+            finishStart(with: result)
+        }
+    }
+
+    private func finishStart(with result: Result<Void, Error>) {
+        switch result {
+        case .success:
+            isRunning = true
+            suspendedWhileRunning = false
+            if deferredCalibration.cameraStarted() { calibrator.start(at: now) }
+            publish(phase: .personNotVisible)
+        case .failure(CameraFrameSource.CameraError.accessDenied):
+            deferredCalibration.cancel()
+            publish(phase: .cameraPermissionDenied)
+        case .failure:
+            deferredCalibration.cancel()
+            publish(phase: .cameraUnavailable)
         }
     }
 
     func pause() {
-        startTask?.cancel()
+        startGeneration += 1
         startTask = nil
         camera.stop()
         isRunning = false
         calibrator.cancel()
+        deferredCalibration.cancel()
         resetTrackers()
         recorder.flush()
         publish(phase: .paused)
@@ -118,9 +137,15 @@ final class PostureMonitor {
         recorder.flush()
     }
 
+    /// Before the camera runs (e.g. while the permission prompt is up) the calibration waits for it,
+    /// so the five seconds are not spent on a camera that shows nothing yet.
     func calibrate() {
-        if !isRunning { start() }
-        calibrator.start(at: now)
+        if deferredCalibration.request(cameraIsRunning: isRunning) {
+            calibrator.start(at: now)
+            return
+        }
+        start()
+        publish(phase: snapshot.phase)
     }
 
     func setSensitivity(_ sensitivity: Sensitivity) {
@@ -282,7 +307,8 @@ final class PostureMonitor {
             phase: phase,
             isCalibrated: settings.isCalibrated,
             alert: currentAlert(for: phase),
-            sittingMinutes: snapshot.sittingMinutes
+            sittingMinutes: snapshot.sittingMinutes,
+            isCalibrationPending: deferredCalibration.isPending
         )
     }
 

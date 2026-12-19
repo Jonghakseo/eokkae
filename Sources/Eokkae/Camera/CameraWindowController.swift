@@ -15,7 +15,7 @@ final class CameraWindowController: NSObject, NSWindowDelegate {
         self.monitor = monitor
         super.init()
         monitor.observe { [weak self] snapshot in
-            self?.previewView?.setCalibrating(snapshot.phase == .calibrating)
+            self?.previewView?.setCalibrating(snapshot.phase == .calibrating, isPending: snapshot.isCalibrationPending)
             self?.previewView?.setNeedsCalibration(!snapshot.isCalibrated && snapshot.phase != .calibrating)
         }
     }
@@ -50,6 +50,7 @@ final class CameraWindowController: NSObject, NSWindowDelegate {
         let preview = CameraPreviewView(previewLayer: monitor.makePreviewLayer())
         preview.onCalibrate = { [weak self] in self?.monitor.calibrate() }
         preview.setNeedsCalibration(!monitor.snapshot.isCalibrated)
+        preview.setCalibrating(monitor.snapshot.phase == .calibrating, isPending: monitor.snapshot.isCalibrationPending)
         previewView = preview
         let window = ClosableWindow(
             contentRect: NSRect(origin: .zero, size: CameraWindowSizing.initialContentSize),

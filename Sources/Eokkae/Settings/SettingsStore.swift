@@ -3,11 +3,26 @@ import PostureCore
 
 final class SettingsStore {
     private static let key = "monitorSettings"
+    /// Where a check run (one with its own history folder) keeps its settings, away from the user's.
+    static let checkSuiteName = "dev.nookpi.eokkae.check"
 
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+    }
+
+    /// The check suite when the app runs against another history folder, nil for the app's own defaults.
+    static func suiteName(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        FileHistoryStore.hasDirectoryOverride(environment: environment) ? checkSuiteName : nil
+    }
+
+    /// The store for this run: a check run never reads or writes the user's real settings.
+    static func forCurrentRun(environment: [String: String] = ProcessInfo.processInfo.environment) -> SettingsStore {
+        guard let suiteName = suiteName(environment: environment), let defaults = UserDefaults(suiteName: suiteName) else {
+            return SettingsStore()
+        }
+        return SettingsStore(defaults: defaults)
     }
 
     func load() -> MonitorSettings {

@@ -17,6 +17,8 @@ struct MonitorSnapshot: Equatable {
     var isCalibrated: Bool
     var alert: MonitorAlert? = nil
     var sittingMinutes = 0
+    /// Calibration was asked for and starts once the camera runs, e.g. after the permission prompt is answered.
+    var isCalibrationPending = false
 
     var issues: Set<PostureIssue> {
         if case .posture(let sustained, _) = phase { return sustained }

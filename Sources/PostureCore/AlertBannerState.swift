@@ -20,7 +20,8 @@ public struct AlertBannerState {
     @discardableResult
     public mutating func update(alert: MonitorAlert?, postureIsGood: Bool) -> AlertBannerDisplay {
         display = Self.next(after: display, alert: alert, postureIsGood: postureIsGood && !clearsWithoutPraise)
-        if case .alert = display {} else { clearsWithoutPraise = false }
+        // Only the posture alert that was showing at the reset is exempt; any other display ends it.
+        if case .alert(.posture) = display {} else { clearsWithoutPraise = false }
         return display
     }
 

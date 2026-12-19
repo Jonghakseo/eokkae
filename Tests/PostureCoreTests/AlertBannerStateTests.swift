@@ -88,6 +88,14 @@ struct AlertBannerStateTests {
         #expect(state.update(alert: nil, postureIsGood: true) == .praise)
     }
 
+    @Test func aFixAfterASittingAlertReplacedTheResetAlertIsPraised() {
+        var state = alerting()
+        state.judgementReset()
+        state.update(alert: .sittingTooLong(minutes: 50), postureIsGood: false)
+        state.update(alert: Self.posture, postureIsGood: false)
+        #expect(state.update(alert: nil, postureIsGood: true) == .praise)
+    }
+
     @Test func aSettingsChangeWithoutAnAlertChangesNothing() {
         var state = AlertBannerState()
         state.judgementReset()

@@ -14,11 +14,15 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     var onFrame: ((CVPixelBuffer) -> Void)?
 
     private let session = AVCaptureSession()
+    /// Owns the session setup and every camera-side property below up to the preview ones.
     private let queue = DispatchQueue(label: "eokkae.camera")
     private var device: AVCaptureDevice?
     private var framing: CameraFraming
     private var mode = CameraMode.active
-    private lazy var previewLayer = makePreviewLayer()
+    /// Main thread only: preview layers are UI.
+    private var previewLayer: AVCaptureVideoPreviewLayer?
+    /// Main thread only: true once the session has an input, so a new preview layer has a connection to mirror.
+    private var isSessionConfigured = false
     private var lastBufferSize = CGSize.zero
     private var desiredSize = CGSize.zero
     private var reapplyPolicy = FormatReapplyPolicy()
@@ -35,7 +39,10 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     func start() async throws {
         Self.disableCenterStage()
         guard await Self.requestAccess() else { throw CameraError.accessDenied }
-        try configureSessionIfNeeded()
+        let configuredNow = try queue.sync { try configureSessionIfNeeded() }
+        if configuredNow {
+            await MainActor.run { didConfigureSession() }
+        }
         queue.async { [weak self] in
             guard let self else { return }
             self.session.startRunning()
@@ -63,12 +70,17 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         }
     }
 
+    @MainActor
     func preview() -> AVCaptureVideoPreviewLayer {
-        previewLayer
+        if let previewLayer { return previewLayer }
+        let layer = makePreviewLayer()
+        previewLayer = layer
+        return layer
     }
 
+    @MainActor
     func makeAdditionalPreviewLayer() -> AVCaptureVideoPreviewLayer? {
-        guard device != nil else { return nil }
+        guard isSessionConfigured else { return nil }
         return makePreviewLayer()
     }
 
@@ -101,14 +113,21 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         }
     }
 
-    private func configureSessionIfNeeded() throws {
-        guard device == nil else { return }
+    /// Runs on `queue`. Returns true when this call set the session up.
+    private func configureSessionIfNeeded() throws -> Bool {
+        guard device == nil else { return false }
         guard let camera = AVCaptureDevice.default(for: .video) else { throw CameraError.noCamera }
 
         try addInputAndOutput(for: camera)
         device = camera
+        return true
+    }
+
+    @MainActor
+    private func didConfigureSession() {
+        isSessionConfigured = true
         // A layer made before the session had an input had no connection to mirror; it has one now.
-        Self.applyMirroring(to: previewLayer)
+        if let previewLayer { Self.applyMirroring(to: previewLayer) }
     }
 
     private func addInputAndOutput(for camera: AVCaptureDevice) throws {
@@ -127,6 +146,7 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         session.addOutput(output)
     }
 
+    @MainActor
     private func makePreviewLayer() -> AVCaptureVideoPreviewLayer {
         let layer = AVCaptureVideoPreviewLayer(session: session)
         layer.videoGravity = .resizeAspect
@@ -135,6 +155,7 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
     }
 
     /// Shows the user as in a mirror. Does nothing while the layer has no connection, i.e. before the camera is set up.
+    @MainActor
     private static func applyMirroring(to layer: AVCaptureVideoPreviewLayer) {
         guard let connection = layer.connection, connection.isVideoMirroringSupported else { return }
         connection.automaticallyAdjustsVideoMirroring = false

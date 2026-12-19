@@ -3,9 +3,35 @@ import PostureCore
 import Testing
 @testable import Eokkae
 
+@MainActor
 struct StatusTextTests {
-    /// Room left for the status line in the 360pt menu once its insets are taken off.
-    private static let statusLineWidth: CGFloat = 310
+    /// Room the status line gets in a menu laid out like the real one (titles, key equivalents, submenus),
+    /// at the real menu width, as measured by the same width lock.
+    private static let statusLineWidth: CGFloat = {
+        let menu = NSMenu()
+        let statusLine = NSMenuItem()
+        menu.addItem(statusLine)
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "보정 (5초간 바른 자세 유지)", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "일시정지", action: nil, keyEquivalent: ""))
+        for title in ["판정 기준", "알림까지", "거북목 알림음", "카메라 화면"] {
+            let submenuItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            submenuItem.submenu = NSMenu()
+            menu.addItem(submenuItem)
+        }
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "카메라…", action: nil, keyEquivalent: "c"))
+        menu.addItem(NSMenuItem(title: "통계…", action: nil, keyEquivalent: "s"))
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "로그인 시 실행", action: nil, keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "종료", action: nil, keyEquivalent: "q"))
+        return MenuWidthLock.lock(menu, to: StatusBarController.menuWidth, flexibleItem: statusLine)
+    }()
+
+    @Test func statusLineWidthComesFromTheMenuWidth() {
+        #expect(Self.statusLineWidth > 0)
+        #expect(Self.statusLineWidth < StatusBarController.menuWidth)
+    }
 
     @Test func calibrationPromptFitsTheMenuWithTheSittingTime() {
         let line = StatusText.line(for: MonitorSnapshot(phase: .awaitingCalibration, isCalibrated: false, sittingMinutes: 120))
@@ -22,6 +48,13 @@ struct StatusTextTests {
         let line = StatusText.line(for: MonitorSnapshot(phase: .cameraPermissionDenied, isCalibrated: false))
         #expect(line == "카메라 권한이 필요해요 · 개인정보 보호 및 보안 > 카메라")
         #expect(TailTruncation.measuredWidth(of: line, font: .menuFont(ofSize: 0)) <= Self.statusLineWidth)
+    }
+
+    @Test func cameraPermissionPhasesLeaveOutTheSittingTime() {
+        let waiting = StatusText.line(for: MonitorSnapshot(phase: .awaitingCameraPermission, isCalibrated: true, sittingMinutes: 30))
+        #expect(waiting == "카메라 권한을 기다리는 중이에요")
+        let denied = StatusText.line(for: MonitorSnapshot(phase: .cameraPermissionDenied, isCalibrated: true, sittingMinutes: 30))
+        #expect(denied == "카메라 권한이 필요해요 · 개인정보 보호 및 보안 > 카메라")
     }
 
     @Test func cameraPermissionPhasesUseTheCameraIcon() {

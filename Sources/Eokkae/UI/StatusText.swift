@@ -3,13 +3,21 @@ import PostureCore
 enum StatusText {
     static func line(for snapshot: MonitorSnapshot) -> String {
         var parts = [phrase(for: snapshot.phase)]
-        if snapshot.sittingMinutes > 0 {
+        if snapshot.sittingMinutes > 0, showsSittingTime(snapshot.phase) {
             parts.append("앉은 지 \(snapshot.sittingMinutes)분")
         }
         if !snapshot.isCalibrated, showsCalibrationState(snapshot.phase) {
             parts.append("보정 안 됨")
         }
         return parts.joined(separator: " · ")
+    }
+
+    /// Without the camera there is nothing to time, and the permission hints need the whole line.
+    private static func showsSittingTime(_ phase: MonitorPhase) -> Bool {
+        switch phase {
+        case .awaitingCameraPermission, .cameraPermissionDenied: false
+        default: true
+        }
     }
 
     /// The calibration prompt already says it, and the denied-permission hint needs the whole line.
