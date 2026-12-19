@@ -11,6 +11,7 @@ struct StatusTextTests {
         let menu = NSMenu()
         let statusLine = NSMenuItem()
         menu.addItem(statusLine)
+        menu.addItem(NSMenuItem(title: "새 버전 10.10.10 설치…", action: nil, keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "보정 (5초간 바른 자세 유지)", action: nil, keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "일시정지", action: nil, keyEquivalent: ""))
@@ -60,6 +61,16 @@ struct StatusTextTests {
         #expect(waiting == "카메라 권한을 기다리는 중이에요")
         let denied = StatusText.line(for: MonitorSnapshot(phase: .cameraPermissionDenied, isCalibrated: true, sittingMinutes: 30))
         #expect(denied == "카메라 권한이 필요해요 · 개인정보 보호 및 보안 > 카메라")
+    }
+
+    @Test func theUpdateDotKeepsTheIconSizeAndKind() {
+        for key in [StatusIcon.Key.paused, .cameraUnavailable, .personNotVisible, .calibrating, .good, .issue] {
+            let plain = StatusIcon.image(for: key)
+            let badged = StatusIcon.image(for: key, badged: true)
+            #expect(badged.isTemplate == plain.isTemplate)
+            #expect(badged.size.width >= 18 && badged.size.height >= 18)
+            #expect(StatusIcon.image(for: key, badged: false).size == plain.size)
+        }
     }
 
     @Test func cameraPermissionPhasesUseTheCameraIcon() {

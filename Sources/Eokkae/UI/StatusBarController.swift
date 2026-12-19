@@ -15,6 +15,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private let launchAtLoginItem = NSMenuItem()
     #if !APP_STORE
     private let updates: UpdateController
+    private let installUpdateItem = NSMenuItem()
     private let checkForUpdatesItem = NSMenuItem()
     private let automaticUpdatesItem = NSMenuItem()
     #endif
@@ -68,6 +69,7 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     private var isMenuOpen = false
     private var statusLineWidth: CGFloat = 0
     private var iconKey: StatusIcon.Key?
+    private var iconBadged = false
 
     #if APP_STORE
     init(monitor: PostureMonitor, statsWindow: StatsWindowController, cameraWindow: CameraWindowController) {
@@ -98,12 +100,19 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
         menu.delegate = self
         item.menu = menu
         monitor.observe { [weak self] snapshot in self?.render(snapshot) }
+        #if !APP_STORE
+        renderUpdateReminder()
+        updates.onReminderChange = { [weak self] in self?.renderUpdateReminder() }
+        #endif
     }
 
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
         statusLine.isEnabled = false
         menu.addItem(statusLine)
+        #if !APP_STORE
+        menu.addItem(configure(installUpdateItem, action: #selector(installUpdate)))
+        #endif
         menu.addItem(.separator())
         menu.addItem(action("보정 (5초간 바른 자세 유지)", #selector(calibrate)))
         menu.addItem(configure(pauseItem, action: #selector(togglePause)))
@@ -161,10 +170,25 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
 
     private func renderIcon(_ snapshot: MonitorSnapshot) {
         let key = StatusIcon.key(for: snapshot)
-        guard key != iconKey else { return }
+        #if APP_STORE
+        let badged = false
+        #else
+        let badged = updates.reminder.isPending
+        #endif
+        guard key != iconKey || badged != iconBadged else { return }
         iconKey = key
-        item.button?.image = StatusIcon.image(for: key)
+        iconBadged = badged
+        item.button?.image = StatusIcon.image(for: key, badged: badged)
     }
+
+    #if !APP_STORE
+    /// A new version a scheduled check found waits here quietly: an item at the top of the menu and a dot on the icon.
+    private func renderUpdateReminder() {
+        installUpdateItem.title = updates.reminder.menuTitle ?? ""
+        installUpdateItem.isHidden = !updates.reminder.isPending
+        renderIcon(monitor.snapshot)
+    }
+    #endif
 
     private func renderStatusLine(_ snapshot: MonitorSnapshot, in menu: NSMenu) {
         let line = StatusText.line(for: snapshot)
@@ -229,6 +253,10 @@ final class StatusBarController: NSObject, NSMenuDelegate, NSMenuItemValidation 
     }
 
     #if !APP_STORE
+    @objc private func installUpdate() {
+        updates.showPendingUpdate()
+    }
+
     @objc private func checkForUpdates() {
         updates.checkForUpdates()
     }

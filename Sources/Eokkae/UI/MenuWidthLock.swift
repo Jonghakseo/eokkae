@@ -11,6 +11,7 @@ enum MenuWidthLock {
         let lockedWidth = max(naturalWidth, preferredWidth)
         menu.minimumWidth = lockedWidth
         let widestTitle = menu.items
+            .filter { !$0.isHidden }
             .map { TailTruncation.measuredWidth(of: $0.title, font: menu.font) }
             .max() ?? 0
         return widestTitle + lockedWidth - naturalWidth - roundingSlack
