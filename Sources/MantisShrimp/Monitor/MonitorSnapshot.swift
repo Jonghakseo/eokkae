@@ -4,6 +4,7 @@ enum MonitorPhase: Equatable {
     case paused
     case cameraUnavailable
     case personNotVisible
+    case awaitingCalibration
     case calibrating
     case posture(sustained: Set<PostureIssue>, instant: Set<PostureIssue>)
 }

@@ -65,6 +65,11 @@ Either way, allow camera access on first launch, then choose **Calibrate** while
 - An issue counts after 10 seconds and clears 2 seconds after you fix it.
 - One minute of bad posture within three minutes shows an orange banner. Click it to snooze for 5 minutes.
 - After 50 minutes without a 2 minute break, a banner asks you to stand up.
+- When the alert is about turtle neck (head forward or slouching), the **Turtle neck sound** plays, then again every minute while it lasts. Pick the sound or turn it off in the menu.
+
+### First calibration
+
+Nothing is judged until you calibrate. On first launch, and whenever the current camera view has no baseline, the Camera window opens with a short guide: put the camera where it will stay (front, slightly to the side, or low all work), sit well, click **Calibrate** and hold still for 5 seconds. Recalibrate when you move the camera.
 
 ### Menu options
 
@@ -83,7 +88,7 @@ Escape or Cmd+W closes the Camera and Statistics windows.
 
 ### Battery
 
-The camera runs at its lowest frame rate and posture is checked twice per second, less when nobody is there or Low Power Mode is on.
+The camera runs at its lowest frame rate and posture is checked once per second, every two seconds when nobody is there or Low Power Mode is on.
 It stops while the screen is asleep or locked.
 
 ### History

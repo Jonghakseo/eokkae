@@ -22,7 +22,7 @@ enum StatusIcon {
         case .paused: .paused
         case .cameraUnavailable: .cameraUnavailable
         case .personNotVisible: .personNotVisible
-        case .calibrating: .calibrating
+        case .awaitingCalibration, .calibrating: .calibrating
         case .posture: snapshot.hasInstantIssues ? .issue : .good
         }
     }

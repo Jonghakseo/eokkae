@@ -1,8 +1,9 @@
 import Foundation
 
 public struct CameraProfile: Equatable {
-    public static let active = CameraProfile(frameRate: 2, analysisInterval: 0.5)
-    public static let idle = CameraProfile(frameRate: 1, analysisInterval: 1.0)
+    // The camera stays on; posture is checked once per second, every two seconds when nobody is there.
+    public static let active = CameraProfile(frameRate: 2, analysisInterval: 1.0)
+    public static let idle = CameraProfile(frameRate: 1, analysisInterval: 2.0)
     public static let preview = CameraProfile(frameRate: 15, analysisInterval: 0.2)
 
     public let frameRate: Int32

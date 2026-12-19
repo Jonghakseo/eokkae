@@ -15,7 +15,7 @@ struct MonitorSettingsTests {
     }
 
     @Test func roundTripsThroughJSON() throws {
-        var settings = MonitorSettings(sensitivity: .high, alertDelay: .fiveMinutes, cameraFraming: .landscape)
+        var settings = MonitorSettings(sensitivity: .high, alertDelay: .fiveMinutes, cameraFraming: .landscape, alertSound: .glass)
         settings.baseline = metrics
         let data = try JSONEncoder().encode(settings)
         let decoded = try JSONDecoder().decode(MonitorSettings.self, from: data)
@@ -29,5 +29,6 @@ struct MonitorSettingsTests {
         #expect(decoded.baseline == metrics)
         #expect(decoded.sensitivity == .low)
         #expect(decoded.alertDelay == .oneMinute)
+        #expect(decoded.alertSound == MonitorSettings.defaultAlertSound)
     }
 }

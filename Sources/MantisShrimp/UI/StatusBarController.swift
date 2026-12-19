@@ -36,6 +36,17 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             renderOptions(monitor.snapshot)
         }
     )
+    private lazy var alertSoundMenu = OptionSubmenu<AlertSound>(
+        title: "Turtle neck sound",
+        optionTitle: { $0.title },
+        separatorAfter: .off,
+        onSelect: { [weak self] sound in
+            guard let self else { return }
+            monitor.setAlertSound(sound)
+            SoundAlertController.play(sound)
+            renderOptions(monitor.snapshot)
+        }
+    )
     private var isMenuOpen = false
     private var statusLineWidth: CGFloat = 0
     private var iconKey: StatusIcon.Key?
@@ -60,6 +71,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(configure(pauseItem, action: #selector(togglePause)))
         menu.addItem(sensitivityMenu.menuItem)
         menu.addItem(alertDelayMenu.menuItem)
+        menu.addItem(alertSoundMenu.menuItem)
         menu.addItem(framingMenu.menuItem)
         menu.addItem(.separator())
         menu.addItem(action("Camera…", #selector(showCamera), key: "c"))
@@ -121,6 +133,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         sensitivityMenu.update(selected: monitor.settings.sensitivity)
         framingMenu.update(selected: monitor.settings.cameraFraming)
         alertDelayMenu.update(selected: monitor.settings.alertDelay)
+        alertSoundMenu.update(selected: monitor.settings.alertSound)
     }
 
     @objc private func showCamera() {

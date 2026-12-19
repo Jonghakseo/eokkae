@@ -113,6 +113,10 @@ final class PostureMonitor {
         if case .posture = snapshot.alert { snapshot.alert = nil }
     }
 
+    func setAlertSound(_ sound: AlertSound) {
+        settings.alertSound = sound
+    }
+
     func setCameraFraming(_ framing: CameraFraming) {
         guard framing != settings.cameraFraming else { return }
         settings.cameraFraming = framing
@@ -172,6 +176,11 @@ final class PostureMonitor {
         ))
         if calibrator.isRunning, !finishCalibration(with: metrics, at: time) {
             recordUnmeasured(phase: .calibrating)
+            return
+        }
+        // Without the user's own baseline every judgement would be a guess, so nothing is evaluated yet.
+        guard settings.isCalibrated else {
+            recordUnmeasured(phase: .awaitingCalibration)
             return
         }
         let issues = sustained.update(instantIssues, at: time)

@@ -4,9 +4,11 @@ public struct MonitorSettings: Codable, Equatable {
     public static let defaultSensitivity = Sensitivity.medium
     public static let defaultAlertDelay = AlertDelay.oneMinute
     public static let defaultCameraFraming = CameraFraming.portrait
+    public static let defaultAlertSound = AlertSound.funk
 
     public var sensitivity: Sensitivity
     public var alertDelay: AlertDelay
+    public var alertSound: AlertSound
     public var cameraFraming: CameraFraming
     public var baselines: [CameraFraming: PostureMetrics]
 
@@ -14,10 +16,12 @@ public struct MonitorSettings: Codable, Equatable {
         sensitivity: Sensitivity = defaultSensitivity,
         alertDelay: AlertDelay = defaultAlertDelay,
         baseline: PostureMetrics? = nil,
-        cameraFraming: CameraFraming = defaultCameraFraming
+        cameraFraming: CameraFraming = defaultCameraFraming,
+        alertSound: AlertSound = defaultAlertSound
     ) {
         self.sensitivity = sensitivity
         self.alertDelay = alertDelay
+        self.alertSound = alertSound
         self.cameraFraming = cameraFraming
         baselines = [:]
         baselines[cameraFraming] = baseline
@@ -26,6 +30,7 @@ public struct MonitorSettings: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case sensitivity
         case alertDelay
+        case alertSound
         case cameraFraming
         case baselines
         case legacyBaseline = "baseline"
@@ -35,6 +40,7 @@ public struct MonitorSettings: Codable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         sensitivity = try container.decode(Sensitivity.self, forKey: .sensitivity)
         alertDelay = try container.decodeIfPresent(AlertDelay.self, forKey: .alertDelay) ?? Self.defaultAlertDelay
+        alertSound = try container.decodeIfPresent(AlertSound.self, forKey: .alertSound) ?? Self.defaultAlertSound
         cameraFraming = try container.decodeIfPresent(CameraFraming.self, forKey: .cameraFraming) ?? Self.defaultCameraFraming
         baselines = try container.decodeIfPresent([CameraFraming: PostureMetrics].self, forKey: .baselines) ?? [:]
         try mergeLegacyBaseline(from: container)
@@ -49,6 +55,7 @@ public struct MonitorSettings: Codable, Equatable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(sensitivity, forKey: .sensitivity)
         try container.encode(alertDelay, forKey: .alertDelay)
+        try container.encode(alertSound, forKey: .alertSound)
         try container.encode(cameraFraming, forKey: .cameraFraming)
         try container.encode(baselines, forKey: .baselines)
     }

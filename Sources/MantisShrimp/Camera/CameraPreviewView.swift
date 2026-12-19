@@ -15,6 +15,7 @@ final class CameraPreviewView: NSView {
     private let overlay = LandmarkOverlay()
     private let readout = MetricsReadoutView()
     private let calibrateButton = VideoOverlayButton(title: calibrateTitle)
+    private let guide = CalibrationGuideView()
 
     init(previewLayer: AVCaptureVideoPreviewLayer) {
         self.previewLayer = previewLayer
@@ -33,6 +34,13 @@ final class CameraPreviewView: NSView {
     private func configureCalibrateButton() {
         calibrateButton.onPress = { [weak self] in self?.onCalibrate?() }
         addSubview(calibrateButton)
+        guide.isHidden = true
+        addSubview(guide)
+    }
+
+    func setNeedsCalibration(_ needsCalibration: Bool) {
+        guide.isHidden = !needsCalibration
+        needsLayout = true
     }
 
     func setCalibrating(_ isCalibrating: Bool) {
@@ -62,6 +70,13 @@ final class CameraPreviewView: NSView {
             y: videoFrame.maxY - Self.buttonMargin - buttonSize.height,
             width: buttonSize.width,
             height: buttonSize.height
+        )
+        let guideSize = guide.fittingSize(forWidth: max(0, calibrateButton.frame.minX - Self.buttonMargin * 2))
+        guide.frame = NSRect(
+            x: videoFrame.minX + Self.buttonMargin,
+            y: videoFrame.maxY - Self.buttonMargin - guideSize.height,
+            width: guideSize.width,
+            height: guideSize.height
         )
         CATransaction.begin()
         CATransaction.setDisableActions(true)

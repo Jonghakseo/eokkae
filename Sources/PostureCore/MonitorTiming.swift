@@ -11,6 +11,10 @@ public enum MonitorTiming {
         public static let snooze: TimeInterval = 5 * 60
     }
 
+    public enum Sound {
+        public static let repeatInterval: TimeInterval = 60
+    }
+
     public enum Sitting {
         public static let limit: TimeInterval = 50 * 60
         public static let breakDuration: TimeInterval = 2 * 60

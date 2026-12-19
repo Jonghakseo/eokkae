@@ -5,6 +5,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var monitor: PostureMonitor?
     private var statusBar: StatusBarController?
     private var alertBanner: AlertBannerController?
+    private var soundAlert: SoundAlertController?
+    private var cameraWindow: CameraWindowController?
+    private var wasCalibrated = true
     private var powerObserver: SystemPowerObserver?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -12,15 +15,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LegacyDataMigration.run(settingsStore: settingsStore)
         let historyStore = FileHistoryStore(directory: FileHistoryStore.defaultDirectory())
         let monitor = PostureMonitor(settingsStore: settingsStore, recorder: PostureRecorder(store: historyStore))
+        let cameraWindow = CameraWindowController(monitor: monitor)
         statusBar = StatusBarController(
             monitor: monitor,
             statsWindow: StatsWindowController(store: historyStore),
-            cameraWindow: CameraWindowController(monitor: monitor)
+            cameraWindow: cameraWindow
         )
         alertBanner = AlertBannerController(monitor: monitor)
+        soundAlert = SoundAlertController(monitor: monitor)
+        self.cameraWindow = cameraWindow
         powerObserver = makePowerObserver(for: monitor)
         self.monitor = monitor
         monitor.start()
+        monitor.observe { [weak self] snapshot in self?.promptCalibrationIfNeeded(snapshot) }
+    }
+
+    /// The first calibration is the user's call: open the camera so they can set up and save a baseline,
+    /// on first launch and whenever the current camera view has none.
+    @MainActor
+    private func promptCalibrationIfNeeded(_ snapshot: MonitorSnapshot) {
+        defer { wasCalibrated = snapshot.isCalibrated }
+        guard wasCalibrated, !snapshot.isCalibrated else { return }
+        cameraWindow?.show()
     }
 
     @MainActor
