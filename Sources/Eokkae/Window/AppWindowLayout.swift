@@ -7,8 +7,9 @@ enum AppWindowLayout {
     static let maximumHeight: CGFloat = 1200
     static let sidebarWidth: CGFloat = 196
     static let panePadding: CGFloat = 28
-    static let paneTopPadding: CGFloat = 20
-    static let paneBottomPadding: CGFloat = 22
+    /// The title bar is transparent but still takes clicks in its 28 points, so the pane's controls start below it.
+    static let paneTopPadding: CGFloat = 28
+    static let paneBottomPadding: CGFloat = 16
     static let sectionSpacing: CGFloat = 16
     static let cardRadius: CGFloat = 12
     static let cardPadding: CGFloat = 14
