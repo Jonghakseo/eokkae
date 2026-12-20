@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import PostureCore
 
@@ -56,5 +57,28 @@ struct AlertCenterTests {
         center.rebuildPosture(for: .off)
         center.updatePosture(hasIssues: true, at: 600)
         #expect(center.currentAlert(for: issues, sittingMinutes: 0) == nil)
+    }
+
+    /// The sitting banner goes once the user has been away for the break, even if the camera briefly sees someone.
+    @Test func sittingAlertClearsAfterABreakAway() {
+        var presence = PresenceTracker()
+        var center = AlertCenter(alertDelay: .oneMinute)
+        func alert(present: Bool, at time: TimeInterval) -> MonitorAlert? {
+            presence.update(isPresent: present, at: time)
+            center.updateSitting(duration: presence.state.sittingDuration, at: time)
+            return center.currentAlert(for: [], sittingMinutes: presence.state.sittingMinutes)
+        }
+        var time: TimeInterval = 0
+        while time <= MonitorTiming.Sitting.limit {
+            _ = alert(present: true, at: time)
+            time += 1
+        }
+        #expect(alert(present: true, at: time) == .sittingTooLong(minutes: 50))
+        let left = time
+        #expect(alert(present: false, at: left + 2) != nil)
+        #expect(alert(present: true, at: left + 15) != nil)
+        #expect(alert(present: false, at: left + 19) != nil)
+        #expect(alert(present: false, at: left + 1 + MonitorTiming.Sitting.breakDuration) != nil)
+        #expect(alert(present: false, at: left + 2 + MonitorTiming.Sitting.breakDuration) == nil)
     }
 }

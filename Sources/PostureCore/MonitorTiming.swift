@@ -17,7 +17,10 @@ public enum MonitorTiming {
 
     public enum Sitting {
         public static let limit: TimeInterval = 50 * 60
-        public static let breakDuration: TimeInterval = 2 * 60
+        /// Away this long counts as a break: the sitting clock starts over and its banner goes.
+        public static let breakDuration: TimeInterval = 30
+        /// Seen this long after an absence counts as back (see SittingTracker).
+        public static let returnConfirmation: TimeInterval = 10
         public static let snooze: TimeInterval = 10 * 60
     }
 

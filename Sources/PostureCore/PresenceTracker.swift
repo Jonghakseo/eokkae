@@ -21,7 +21,10 @@ public struct PresenceState: Equatable {
 }
 
 public struct PresenceTracker {
-    private var sitting = SittingTracker(breakDuration: MonitorTiming.Sitting.breakDuration)
+    private var sitting = SittingTracker(
+        breakDuration: MonitorTiming.Sitting.breakDuration,
+        returnConfirmation: MonitorTiming.Sitting.returnConfirmation
+    )
     private var absentSince: TimeInterval?
 
     public private(set) var state = PresenceState.initial
