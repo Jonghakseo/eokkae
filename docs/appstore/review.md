@@ -6,36 +6,37 @@
 
 무엇을 설명하는지(한국어 요약):
 
-- 카메라를 계속 켜 두는 이유: 자세가 이어지는지를 봐야 해서 실행 중에는 카메라가 켜져 있고, 메뉴바 앱이라 창이 없어도 동작해요. 다른 앱이 카메라를 쓰는 동안은 카메라 설정을 건드리지 않고 판정을 쉬며 상태 줄에 그렇게 표시해요.
+- 카메라를 계속 켜 두는 이유: 자세가 이어지는지를 봐야 해서 실행 중에는 카메라가 켜져 있고, 메뉴바 앱이라 창을 닫아도 동작해요. 다른 앱이 카메라를 쓰는 동안은 카메라 설정을 건드리지 않고 판정을 쉬며 창에 그렇게 표시해요.
 - 영상은 기기 안에서 Vision으로만 분석하고 저장·전송하지 않아요. 네트워크를 쓰지 않아요.
 - 분석은 보통 1초에 한 번, 자리를 비우거나 저전력 모드면 2초에 한 번이에요. 화면이 잠기면 멈춰요.
-- 처음 실행하면 카메라 권한을 묻고, 카메라 창이 열려 보정을 안내해요.
-- 로그인 시 실행은 사용자가 메뉴에서 켤 때만 등록해요(지침 2.4.5(iii)).
-- 앱 정보 창에 건강 안내(진단·치료에 쓰지 말고, 통증이 있으면 의사와 상담)와 원작(MantisShrimp, MIT) 출처를 밝혀요.
-- 시험 방법: 보정 → 고개를 앞으로 내밀기 → 메뉴바 아이콘 변화와 배너 확인. 기다리기 어려우면 '알림까지'를 30초로.
+- 처음 실행하면 카메라 권한을 묻고, 앱 창이 열려 보정을 안내해요.
+- 로그인 시 실행은 사용자가 설정 화면에서 켤 때만 등록해요(지침 2.4.5(iii)).
+- 설정 화면의 정보 카드에 건강 안내(진단·치료에 쓰지 말고, 통증이 있으면 의사와 상담)와 원작(MantisShrimp, MIT) 출처를 밝혀요.
+- 시험 방법: 보정 → 고개를 앞으로 내밀기 → 메뉴바 아이콘 변화와 배너 확인. 기다리기 어려우면 알림 화면에서 '알림까지'를 30초로.
 
 ```
 Eokkae is a menu bar app (no Dock icon) that watches the user's posture through the Mac's camera and alerts them when they keep slouching or craning their neck toward the screen.
 
 Camera use
-- The camera stays on while monitoring is running, because the app has to see whether a poor posture continues over time. The user can pause it from the menu bar (일시정지 = Pause), and it pauses by itself while the screen is locked or asleep. While another app (a video call, for example) uses the camera, Eokkae does not change the camera's format or frame rate and stops judging posture until that app is done; the menu's status line says so (다른 앱이 카메라 사용 중 · 판정 쉬는 중 = Another app is using the camera, judging paused).
+- The camera stays on while monitoring is running, because the app has to see whether a poor posture continues over time. The user can pause it with the switch at the bottom of the window's sidebar or from the menu bar icon's right-click menu (일시정지 = Pause), and it pauses by itself while the screen is locked or asleep. While another app (a video call, for example) uses the camera, Eokkae does not change the camera's format or frame rate and stops judging posture until that app is done; the window says so (다른 앱이 카메라를 쓰고 있어요 = Another app is using the camera).
 - Frames are analysed on the device only, with Apple's Vision framework (body and face landmarks), normally once per second (once every two seconds when nobody is in view or in Low Power Mode). No image or video is ever saved or transmitted. The app makes no network connections at all and collects no data.
 
 First launch
-1. macOS asks for camera access. After it is granted, the camera window (카메라) opens.
-2. Sit up straight in front of the camera and choose 보정 (Calibrate) in that window or in the menu bar menu. Hold still for 5 seconds. This saves the reference posture.
+1. macOS asks for camera access, and the app window opens on its first pane, 지금 자세 (Posture now), with the live camera.
+2. Sit up straight in front of the camera with your shoulders in view and click 보정 시작 (Start calibration) on the camera picture. Hold still for 5 seconds. This saves the reference posture.
+3. The window can be closed; Eokkae keeps running in the menu bar. A click on the menu bar icon opens the window again, and a right click shows a short menu (open, pause, quit).
 
 How to test
 1. After calibrating, lean your head forward toward the screen. The menu bar icon turns from a green upright figure to an orange forward-leaning one.
-2. To see the alert banner sooner, open the menu bar icon > 알림까지 (Alert after) > 30초 (30 seconds). Keep the poor posture for about 40 seconds (a posture counts as poor after 10 seconds, then 30 seconds of it trigger the alert); a banner with the live camera image and a hint appears at the top of the screen, and an alert sound plays (chosen under 거북목 알림음).
+2. To see the alert banner sooner, open the window's 알림 (Alerts) pane and set 알림까지 (Alert after) to 30초 (30 seconds). Keep the poor posture for about 40 seconds (a posture counts as poor after 10 seconds, then 30 seconds of it trigger the alert); a banner with the live camera image and a hint appears at the top of the screen, and an alert sound plays (chosen under 거북목 알림음 in the same pane; clicking a sound plays it).
 3. Sit up again: the banner turns green and says 잘하셨어요! (Well done!).
-4. 통계… (Statistics) shows the posture history kept on the device; 초기화… there deletes it.
-5. Eokkae 정보 (About Eokkae) shows the credits; 개인정보 처리방침 (Privacy Policy) opens the privacy policy in the browser.
+4. The 통계 (Statistics) pane shows the posture history kept on the device; 초기화… there deletes it.
+5. The 설정 (Settings) pane shows the credits and the health notice under 정보 (About); 개인정보 처리방침 (Privacy Policy) there opens the privacy policy in the browser. Eokkae 종료 (Quit Eokkae) is at the bottom of that pane.
 
 Other notes
-- 로그인 시 실행 (Launch at Login) is off by default and is registered with SMAppService only when the user turns it on in the menu.
-- Eokkae is an everyday tool for posture habits and makes no diagnostic or treatment claims. The About panel and the description tell users to keep it out of diagnosis and treatment and to see a doctor for pain.
-- Eokkae is based on the open-source app MantisShrimp by Vitalii Elenhaupt (MIT License), credited in the About panel. The source code is public: https://github.com/Jonghakseo/eokkae
+- 로그인 시 실행 (Launch at Login) is off by default and is registered with SMAppService only when the user turns it on in the 설정 (Settings) pane.
+- Eokkae is an everyday tool for posture habits and makes no diagnostic or treatment claims. The 설정 (Settings) pane and the description tell users to keep it out of diagnosis and treatment and to see a doctor for pain.
+- Eokkae is based on the open-source app MantisShrimp by Vitalii Elenhaupt (MIT License), credited in the 설정 (Settings) pane. The source code is public: https://github.com/Jonghakseo/eokkae
 - The user interface is in Korean.
 ```
 

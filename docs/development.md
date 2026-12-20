@@ -10,7 +10,7 @@ make appstore  # 앱스토어 제출용 pkg를 build/appstore/에 만들어요(�
 
 - `open ~/Applications/Eokkae.app --args --preview-alert`: 판정과 상관없이 경고 배너와 칭찬을 소리 없이 시연해요.
 - `EOKKAE_HISTORY_DIR=/tmp/check build/Eokkae.app/Contents/MacOS/Eokkae`: 다른 기록 폴더와 별도 설정으로 실행해서, 실제 기록과 설정을 건드리지 않고 확인할 수 있어요.
-- Eokkae는 한 번에 하나만 실행돼요. 위 두 명령은 설치된 앱이 켜져 있으면 무시되거나 바로 끝나니, 메뉴의 **종료**로 먼저 끄고 실행하세요.
+- Eokkae는 한 번에 하나만 실행돼요. 위 두 명령은 설치된 앱이 켜져 있으면 무시되거나 바로 끝나니, 메뉴바 아이콘을 오른쪽 버튼으로 눌러 **종료**로 먼저 끄고 실행하세요.
 
 ## 배포
 
@@ -78,7 +78,7 @@ DMG판과 같은 소스에서 빌드 변형으로 만들어요. 제출 순서와
 | | DMG판 (`make app`, `make dmg`, `make release`) | 앱스토어판 (`APP_STORE=1 make app`, `make appstore`) |
 | --- | --- | --- |
 | 업데이트 | Sparkle로 GitHub에서 | Mac App Store가 해요. Sparkle 코드·프레임워크가 아예 없어요(심사 지침 2.4.5). |
-| 메뉴 | 업데이트 확인·자동 확인 있음 | 업데이트 항목 없음 |
+| 설정 화면 | 업데이트 확인·자동 확인 있음 | 업데이트 항목 없음 |
 | 샌드박스 | 아님 | App Sandbox + 카메라 권한(`scripts/Eokkae-AppStore.entitlements`) |
 | 설정·기록 위치 | `~/Library/Preferences`, `~/Library/Application Support/Eokkae` | `~/Library/Containers/dev.nookpi.eokkae/Data/Library/…` |
 | 결과물 | `build/Eokkae.app`, DMG | `build/appstore/Eokkae.app`, `build/appstore/Eokkae-버전.pkg` |

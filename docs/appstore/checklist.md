@@ -4,7 +4,7 @@ Apple Developer Program에 가입한 뒤 이 순서대로 하면 돼요. 빌드�
 
 ## 0. 가입 전에 끝내 둘 것
 
-- [ ] 이 브랜치(앱스토어판 준비)를 main에 합치고 GitHub에 올리기. 앱 메뉴와 App Store Connect가 가리키는 `https://github.com/Jonghakseo/eokkae/blob/main/docs/privacy.md`가 열려야 해요.
+- [ ] 이 브랜치(앱스토어판 준비)를 main에 합치고 GitHub에 올리기. 앱의 설정 화면과 App Store Connect가 가리키는 `https://github.com/Jonghakseo/eokkae/blob/main/docs/privacy.md`가 열려야 해요.
 - [ ] `DRY_RUN=1 make appstore`가 이 Mac에서 끝까지 되는지 확인.
 - [ ] 스크린샷 준비([screenshots.md](screenshots.md)).
 
@@ -69,7 +69,7 @@ make appstore
 ## 6. (권장) TestFlight로 시험
 
 - [ ] App Store Connect > TestFlight에서 내부 테스터(본인)를 추가하고, Mac의 TestFlight 앱으로 설치.
-- [ ] 샌드박스판에서 확인: 카메라 권한 창 → 보정 → 경고 배너·알림음 → 통계·초기화 → 로그인 시 실행 켜고 재로그인 → 화면 잠금 후 일시정지·재개 → Eokkae 정보·개인정보 처리방침.
+- [ ] 샌드박스판에서 확인: 카메라 권한 창 → 보정 → 경고 배너·알림음 → 통계·초기화 → 로그인 시 실행 켜고 재로그인 → 화면 잠금 후 일시정지·재개 → 설정 화면의 정보·개인정보 처리방침.
 - 주의: 앱스토어판은 DMG판과 설정·기록을 공유하지 않아서 처음부터 다시 보정해야 해요. 둘을 동시에 켜면 카메라를 나눠 써요.
 
 ## 7. 심사 제출
