@@ -46,11 +46,11 @@ Mac App Store판은 macOS의 앱 샌드박스 안에서 실행돼서 자기 컨�
 
 - 앱이 수집한 정보를 제3자에게 제공하거나 판매하지 않아요. 애초에 개발자에게도 보내지 않아요.
 - **Mac App Store판**: 네트워크를 쓰지 않아요. 업데이트는 Mac App Store가 해요. 메뉴의 **개인정보 처리방침**을 누르면 이 문서를 기본 브라우저로 열어요(브라우저가 GitHub에 접속해요).
-- **DMG판**: 새 버전 확인에 [Sparkle](https://sparkle-project.org)을 써요. 하루에 한 번(또는 **업데이트 확인…**을 누를 때) GitHub에서 버전 목록(`appcast.xml`)을 받고, 새 버전을 설치하기로 하면 그 파일을 GitHub에서 내려받아요. 이때 GitHub로 가는 정보는 여느 웹 요청에나 담기는 IP 주소와, 앱 이름·버전이 담긴 요청 헤더(User-Agent)예요. 영상, 자세 기록, 설정은 보내지 않고, Sparkle의 시스템 정보 전송(system profiling)도 쓰지 않아요. 메뉴의 **업데이트 자동 확인**을 끄면 직접 확인할 때만 접속해요. GitHub가 이 요청을 어떻게 다루는지는 [GitHub 개인정보 처리방침](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)을 따라요.
+- **DMG판**: 새 버전 확인에 [Sparkle](https://sparkle-project.org)을 써요. 하루에 한 번(또는 메뉴에서 **업데이트 확인** 항목을 누를 때) GitHub에서 버전 목록(`appcast.xml`)을 받고, 새 버전을 설치하기로 하면 그 파일을 GitHub에서 내려받아요. 이때 GitHub로 가는 정보는 여느 웹 요청에나 담기는 IP 주소와, 앱 이름·버전이 담긴 요청 헤더(User-Agent)예요. 영상, 자세 기록, 설정은 보내지 않고, Sparkle의 시스템 정보 전송(system profiling)도 쓰지 않아요. 메뉴의 **업데이트 자동 확인**을 끄면 직접 확인할 때만 접속해요. GitHub가 이 요청을 어떻게 다루는지는 [GitHub 개인정보 처리방침](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)을 따라요.
 
 ## 지우는 방법
 
-- **자세 기록**: 통계 창의 **초기화…**를 누르면 모든 기록을 지워요.
+- **자세 기록**: 통계 창에서 **초기화** 버튼을 누르면 모든 기록을 지워요.
 - **기준 자세**: 다시 **보정**하면 새 자세로 바뀌어요.
 - **전부**: 앱을 지우면 돼요.
   - Mac App Store판: 앱을 휴지통으로 옮긴 뒤, 위 표의 `~/Library/Containers/dev.nookpi.eokkae` 폴더(설정과 기록이 모두 여기 있어요)를 지우세요. macOS가 앱을 지울 때 이 폴더를 함께 지우지 않을 수 있어요.
