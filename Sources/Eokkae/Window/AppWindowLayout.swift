@@ -12,8 +12,6 @@ enum AppWindowLayout {
     static let sectionSpacing: CGFloat = 16
     static let cardRadius: CGFloat = 12
     static let cardPadding: CGFloat = 14
-    /// The pane's width between its paddings.
-    static let contentWidth = width - sidebarWidth - panePadding * 2
 
     static let paneFill = Color(nsColor: color(light: NSColor(srgbRed: 0.961, green: 0.961, blue: 0.969, alpha: 1), dark: NSColor(white: 0.115, alpha: 1)))
     static let sidebarFill = Color(nsColor: color(light: NSColor(srgbRed: 0.902, green: 0.906, blue: 0.918, alpha: 1), dark: NSColor(white: 0.155, alpha: 1)))

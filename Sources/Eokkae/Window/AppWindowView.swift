@@ -82,6 +82,8 @@ struct Sidebar: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .keyboardShortcut(pane.shortcut, modifiers: .command)
+        .help("\(pane.title) (⌘\(String(pane.shortcut.character)))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

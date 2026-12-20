@@ -7,7 +7,7 @@ import Testing
 struct StatusTextTests {
     @Test func calibrationPromptComesWithTheSittingTime() {
         let line = StatusText.line(for: MonitorSnapshot(phase: .awaitingCalibration, isCalibrated: false, sittingMinutes: 120))
-        #expect(line == "보정을 눌러 시작하세요 · 앉은 지 120분")
+        #expect(line == "보정이 필요해요 · 앉은 지 120분")
     }
 
     @Test func waitingForCameraPermissionIsNotShownAsPaused() {

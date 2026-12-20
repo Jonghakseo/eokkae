@@ -35,10 +35,6 @@ struct CameraCard: View {
             }
         }
 
-        var showsPicture: Bool {
-            if case .off = self { return false }
-            return true
-        }
     }
 
     let model: AppWindowModel
@@ -52,10 +48,10 @@ struct CameraCard: View {
     var body: some View {
         let notice = Notice(snapshot: model.snapshot)
         let outline = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        CameraFeed(model: model, analysis: notice.showsPicture ? model.analysis : nil, baseline: model.baselinePose)
+        CameraFeed(model: model, analysis: model.analysis, baseline: model.baselinePose)
             .overlay { overlay(for: notice) }
             .overlay(alignment: .topLeading) {
-                if notice.showsPicture { liveBadge }
+                if model.snapshot.isCameraOn { liveBadge }
             }
             .frame(width: shape.size.width, height: shape.size.height)
             .background(Color.black)

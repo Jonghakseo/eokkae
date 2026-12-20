@@ -10,7 +10,7 @@ import Sparkle
 ///
 /// Sparkle reads its settings from Info.plist (`SUFeedURL`, `SUPublicEDKey`, the daily schedule), which
 /// scripts/bundle.sh writes. A run without them (`swift run`, or a build with an empty `SPARKLE_FEED_URL`)
-/// leaves the updater off and the update menu items disabled, instead of failing at launch.
+/// leaves the updater off and the update settings out of the window, instead of failing at launch.
 @MainActor
 final class UpdateController: NSObject {
     private static let feedURLKey = "SUFeedURL"
@@ -20,7 +20,7 @@ final class UpdateController: NSObject {
 
     /// A new version waiting for the user, found by a scheduled check that Sparkle did not show.
     private(set) var reminder = UpdateReminder()
-    /// Runs when `reminder` changes, so the menu and the icon can follow.
+    /// Runs when `reminder` changes, so the window, the icon and its menu can follow.
     var onReminderChange: (() -> Void)?
 
     override init() {
@@ -34,8 +34,6 @@ final class UpdateController: NSObject {
     }
 
     var isAvailable: Bool { controller != nil }
-
-    var canCheckForUpdates: Bool { controller?.updater.canCheckForUpdates ?? false }
 
     var automaticallyChecksForUpdates: Bool {
         get { controller?.updater.automaticallyChecksForUpdates ?? false }
@@ -74,7 +72,7 @@ extension UpdateController: SPUStandardUserDriverDelegate {
 
     /// A scheduled check runs while the user works in another app. Showing the alert there, or pulling Eokkae to
     /// the front for it, would let a Return meant for that app install the update, so Sparkle shows it only when
-    /// it would come up in focus anyway, and otherwise leaves it to the menu and the icon's dot.
+    /// it would come up in focus anyway, and otherwise leaves it to the window, the icon's dot and its menu.
     nonisolated func standardUserDriverShouldHandleShowingScheduledUpdate(
         _ update: SUAppcastItem,
         andInImmediateFocus immediateFocus: Bool

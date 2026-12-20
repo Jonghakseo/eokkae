@@ -12,13 +12,18 @@ TEST_FLAGS = -Xswiftc -F$(TESTING_FRAMEWORKS) -Xlinker -F$(TESTING_FRAMEWORKS) \
 	-Xswiftc -plugin-path -Xswiftc $(TESTING_PLUGINS)
 endif
 
-.PHONY: build test app dmg release appstore screenshots run install
+.PHONY: build test test-appstore app dmg release appstore screenshots run install
 
 build:
 	swift build
 
 test:
 	swift test $(TEST_FLAGS)
+
+# The same tests against the App Store variant (no Sparkle, no update settings), built in its own folder so the
+# two variants do not rebuild each other.
+test-appstore:
+	swift test $(TEST_FLAGS) -Xswiftc -DAPP_STORE --scratch-path .build/appstore-tests
 
 app:
 	scripts/bundle.sh

@@ -21,6 +21,8 @@ struct MonitorSnapshot: Equatable {
     var sittingMinutes = 0
     /// Calibration was asked for and starts once the camera runs, e.g. after the permission prompt is answered.
     var isCalibrationPending = false
+    /// The camera was asked to start and has not answered yet.
+    var isStarting = false
 
     var issues: Set<PostureIssue> {
         if case .posture(let sustained, _) = phase { return sustained }
@@ -34,5 +36,13 @@ struct MonitorSnapshot: Equatable {
 
     var hasInstantIssues: Bool {
         !instantIssues.isEmpty
+    }
+
+    /// The camera runs and sends frames: every phase but the ones where it is paused, refused or not there.
+    var isCameraOn: Bool {
+        switch phase {
+        case .paused, .awaitingCameraPermission, .cameraPermissionDenied, .cameraUnavailable: false
+        case .personNotVisible, .awaitingCalibration, .calibrating, .cameraShared, .posture: true
+        }
     }
 }

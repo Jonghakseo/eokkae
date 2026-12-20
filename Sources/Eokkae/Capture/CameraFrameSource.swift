@@ -64,10 +64,13 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         }
     }
 
+    /// A stopped session only remembers the mode and applies it when it starts: whether another app runs the
+    /// camera is known only while Eokkae's session runs, and a paused Eokkae must not touch that app's video.
     func setMode(_ mode: CameraMode) {
         queue.async { [weak self] in
-            self?.mode = mode
-            self?.applyFormat()
+            guard let self else { return }
+            self.mode = mode
+            if self.session.isRunning { self.applyFormat() }
         }
     }
 

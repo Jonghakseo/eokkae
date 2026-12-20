@@ -42,7 +42,7 @@ final class PostureMonitor {
     private var previewClients: Set<PreviewClient> = []
     private var isLowPower = false
     private var suspendedWhileRunning = false
-    private var cameraMode = CameraMode.active {
+    private(set) var cameraMode = CameraMode.active {
         didSet {
             guard cameraMode != oldValue else { return }
             camera.setMode(cameraMode)
@@ -81,11 +81,9 @@ final class PostureMonitor {
     /// Starting twice at once (e.g. Calibrate while the camera permission prompt is up) is ignored.
     func start() {
         guard !isRunning, startTask == nil else { return }
-        if CameraFrameSource.isAwaitingPermission {
-            publish(phase: .awaitingCameraPermission)
-        }
         startGeneration += 1
         let generation = startGeneration
+        defer { publish(phase: CameraFrameSource.isAwaitingPermission ? .awaitingCameraPermission : snapshot.phase) }
         startTask = Task {
             let result: Result<Void, Error>
             do {
@@ -330,7 +328,7 @@ final class PostureMonitor {
 
     private func updateCameraMode(at time: TimeInterval) {
         cameraMode = CameraMode.resolve(
-            isCameraWindowOpen: previewClients.contains(.appWindow),
+            isWindowShowingCamera: previewClients.contains(.appWindow),
             isBannerShowing: previewClients.contains(.alertBanner),
             isLowPower: isLowPower,
             absentFor: presence.state.absence(at: time)
@@ -358,7 +356,8 @@ final class PostureMonitor {
             isCalibrated: settings.isCalibrated,
             alert: currentAlert(for: phase),
             sittingMinutes: snapshot.sittingMinutes,
-            isCalibrationPending: deferredCalibration.isPending
+            isCalibrationPending: deferredCalibration.isPending,
+            isStarting: startTask != nil
         )
     }
 

@@ -3,6 +3,7 @@
 ```sh
 make build
 make test
+make test-appstore   # 같은 테스트를 앱스토어판(Sparkle 없음)으로 돌려요
 make install   # 빌드해서 ~/Applications에 복사하고 실행
 make dmg       # 배포용 DMG를 build/에 만들어요(임시 서명)
 make appstore  # 앱스토어 제출용 pkg를 build/appstore/에 만들어요(아래 앱스토어판)

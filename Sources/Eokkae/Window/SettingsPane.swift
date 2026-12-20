@@ -13,9 +13,14 @@ struct SettingsPane: View {
                 SettingsRow(
                     title: "카메라 화면",
                     caption: "\(model.settings.cameraFraming.title)는 \(model.settings.cameraFraming.detail) 화면마다 기준 자세를 따로 저장해요.",
-                    isLast: true
+                    isLast: model.settings.isCalibrated
                 ) {
                     OptionPicker(name: "카메라 화면", selection: model.settings.cameraFraming, title: \.title, onSelect: model.select)
+                }
+                if !model.settings.isCalibrated {
+                    SettingsRow(title: "이 화면은 아직 보정하지 않았어요", caption: "보정해야 자세를 판정할 수 있어요.", isLast: true) {
+                        Button("보정하러 가기") { model.open(.now) }
+                    }
                 }
             }
             SettingsGroup(title: "일반") {

@@ -4,7 +4,8 @@ import Observation
 import PostureCore
 
 /// What the app window shows and what its controls do. The monitor owns the posture state and the settings;
-/// this follows them, so a change from anywhere (the menu bar's menu, a calibration) shows in the window too.
+/// this follows them, so a change from anywhere (a pause from the menu bar icon's menu, a calibration) shows in the
+/// window too.
 @MainActor
 @Observable
 final class AppWindowModel {
@@ -63,6 +64,8 @@ final class AppWindowModel {
 
     func show(_ snapshot: MonitorSnapshot) {
         self.snapshot = snapshot
+        // A camera that is off sends no frames, so the last one would stay and read as the posture now.
+        if !snapshot.isCameraOn { analysis = nil }
     }
 
     func show(_ settings: MonitorSettings) {
@@ -70,15 +73,14 @@ final class AppWindowModel {
     }
 
     func show(_ analysis: FrameAnalysis) {
+        guard snapshot.isCameraOn else { return }
         self.analysis = analysis
     }
 
-    /// Watching means the switch is on: the camera runs, or is about to once the permission prompt is answered.
+    /// Watching means the switch is on: the camera runs, or is about to (starting, or waiting for the
+    /// permission prompt to be answered).
     var isWatching: Bool {
-        switch snapshot.phase {
-        case .paused, .cameraPermissionDenied, .cameraUnavailable: false
-        default: true
-        }
+        snapshot.isCameraOn || snapshot.isStarting || snapshot.phase == .awaitingCameraPermission
     }
 
     /// The calibrated pose to draw behind the current one. In another app's camera format it would be misplaced.

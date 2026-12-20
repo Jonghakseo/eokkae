@@ -2,7 +2,7 @@ import Foundation
 
 public final class FileHistoryStore: PostureHistoryStore {
     private static let fileExtension = "jsonl"
-    /// Points the app at another history folder, e.g. sample data for checking the stats window.
+    /// Points the app at another history folder, e.g. sample data for checking the statistics.
     public static let directoryOverrideKey = "EOKKAE_HISTORY_DIR"
 
     private let directory: URL

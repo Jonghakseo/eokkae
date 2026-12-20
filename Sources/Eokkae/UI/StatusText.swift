@@ -35,7 +35,7 @@ enum StatusText {
         case .cameraPermissionDenied: "카메라 권한이 필요해요 · 개인정보 보호 및 보안 > 카메라"
         case .cameraUnavailable: "카메라를 쓸 수 없어요"
         case .personNotVisible: "어깨가 화면에 안 보여요"
-        case .awaitingCalibration: "보정을 눌러 시작하세요"
+        case .awaitingCalibration: "보정이 필요해요"
         case .calibrating: "보정 중… 바른 자세를 유지해 주세요"
         case .cameraShared: "다른 앱이 카메라 사용 중 · 판정 쉬는 중"
         case .posture(_, let instant): instant.isEmpty ? "바른 자세" : instant.joinedTitles

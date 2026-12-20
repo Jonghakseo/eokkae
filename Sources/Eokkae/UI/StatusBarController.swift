@@ -4,7 +4,7 @@ import PostureCore
 /// The menu bar icon: it shows the posture, a click opens the app window, and a right click (or a control click)
 /// opens a short menu with the few things worth doing without the window.
 @MainActor
-final class StatusBarController: NSObject {
+final class StatusBarController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let monitor: PostureMonitor
     private let window: AppWindowController
@@ -15,6 +15,7 @@ final class StatusBarController: NSObject {
     private let updates: UpdateController
     private let installUpdateItem = NSMenuItem()
     #endif
+    private var isMenuOpen = false
     private var iconKey: StatusIcon.Key?
     private var iconBadged = false
 
@@ -40,11 +41,16 @@ final class StatusBarController: NSObject {
         item.button?.action = #selector(clicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.setAccessibilityLabel("Eokkae")
-        monitor.observe { [weak self] snapshot in self?.renderIcon(snapshot) }
+        monitor.observe { [weak self] snapshot in
+            self?.renderIcon(snapshot)
+            // The menu stays open as long as the user looks at it, and what it says can change meanwhile.
+            if self?.isMenuOpen == true { self?.renderMenu() }
+        }
     }
 
     private func buildMenu() -> NSMenu {
         let menu = NSMenu()
+        menu.delegate = self
         statusLine.isEnabled = false
         menu.addItem(statusLine)
         #if !APP_STORE
@@ -82,6 +88,14 @@ final class StatusBarController: NSObject {
         item.menu = menu
         item.button?.performClick(nil)
         item.menu = nil
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        isMenuOpen = true
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
     }
 
     private func renderMenu() {

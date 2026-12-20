@@ -83,11 +83,16 @@ struct CameraCardNoticeTests {
         #expect(Self.notice(.cameraShared, calibrated: true, pending: true) == .calibrationPending)
     }
 
-    @Test func aCameraThatIsOffShowsNoPicture() {
+    @Test func aCameraThatIsOffShowsWhyInPlaceOfThePicture() {
         for phase in [MonitorPhase.paused, .awaitingCameraPermission, .cameraPermissionDenied, .cameraUnavailable] {
-            #expect(!Self.notice(phase).showsPicture)
+            guard case .off = Self.notice(phase) else {
+                Issue.record("\(phase) has no picture to show")
+                continue
+            }
+            #expect(!MonitorSnapshot(phase: phase, isCalibrated: true).isCameraOn)
         }
-        #expect(Self.notice(.calibrating).showsPicture)
+        #expect(MonitorSnapshot(phase: .calibrating, isCalibrated: true).isCameraOn)
+        #expect(MonitorSnapshot(phase: .cameraShared, isCalibrated: true).isCameraOn)
     }
 
     @Test func onlyADeniedPermissionOffersTheSystemSettings() {

@@ -26,6 +26,11 @@ final class AppWindowController: NSObject, NSWindowDelegate {
         reportVisibility()
     }
 
+    /// On screen, whether in front or behind other windows.
+    var isOpen: Bool {
+        window?.isVisible ?? false
+    }
+
     /// A click on the menu bar icon: opens the window, or closes it when it is already the one in front.
     func toggle() {
         if let window, window.isVisible, window.isKeyWindow, NSApp.isActive {
@@ -46,7 +51,12 @@ final class AppWindowController: NSObject, NSWindowDelegate {
     /// A window that is closed, minimized or fully covered shows nothing, so it does not keep the camera fast.
     private func reportVisibility() {
         guard let window else { return }
-        model.windowVisibilityChanged(window.isVisible && window.occlusionState.contains(.visible))
+        model.windowVisibilityChanged(Self.showsContent(isVisible: window.isVisible, occlusion: window.occlusionState))
+    }
+
+    /// A window shows its content when it is on screen and at least a part of it can be seen.
+    static func showsContent(isVisible: Bool, occlusion: NSWindow.OcclusionState) -> Bool {
+        isVisible && occlusion.contains(.visible)
     }
 
     private func makeWindow() -> NSWindow {

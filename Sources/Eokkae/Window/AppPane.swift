@@ -28,6 +28,12 @@ enum AppPane: String, CaseIterable, Identifiable {
         }
     }
 
+    /// ⌘1 to ⌘4, in sidebar order.
+    var shortcut: KeyEquivalent {
+        let position = (Self.allCases.firstIndex(of: self) ?? 0) + 1
+        return KeyEquivalent(Character(String(position)))
+    }
+
     var tileColor: Color {
         switch self {
         case .now: Color(nsColor: PostureTint.good.color)

@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Applications folder first.
         if AppMover.relaunchFromApplicationsIfNeeded() { return }
         #endif
+        KeyMenu.install()
         let settingsStore = SettingsStore.forCurrentRun()
         let historyStore = FileHistoryStore(directory: FileHistoryStore.defaultDirectory())
         let monitor = PostureMonitor(settingsStore: settingsStore, recorder: PostureRecorder(store: historyStore))
@@ -55,11 +56,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The first calibration is the user's call: the window opens on the camera so they can set up and save a
-    /// baseline, on first launch and whenever the current camera view has none.
+    /// baseline, on first launch and whenever the current camera view has none. A window already open stays on
+    /// its pane (the user is in the middle of something there); the pane says a calibration is due.
     @MainActor
     private func promptCalibrationIfNeeded(_ snapshot: MonitorSnapshot) {
         defer { wasCalibrated = snapshot.isCalibrated }
-        guard wasCalibrated, !snapshot.isCalibrated else { return }
+        guard wasCalibrated, !snapshot.isCalibrated, appWindow?.isOpen == false else { return }
         appWindow?.show(.now)
     }
 

@@ -16,7 +16,8 @@ public struct MonitorSettings: Codable, Equatable {
     public var bannerShowsCamera = defaultBannerShowsCamera
     public var cameraFraming: CameraFraming
     public var baselines: [CameraFraming: PostureMetrics]
-    /// The pose saved at calibration, drawn as a ghost on the alert. Missing for calibrations made before it existed.
+    /// The pose saved at calibration, drawn as a ghost behind the current one (in the window and on the alert).
+    /// Missing for calibrations made before it existed.
     public var baselineLandmarks: [CameraFraming: BodyLandmarks]
 
     public init(

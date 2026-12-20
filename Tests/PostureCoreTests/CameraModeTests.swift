@@ -3,12 +3,22 @@ import Testing
 
 struct CameraModeTests {
     private func resolve(window: Bool = false, banner: Bool = false, lowPower: Bool = false, absentFor: Double? = nil) -> CameraMode {
-        CameraMode.resolve(isCameraWindowOpen: window, isBannerShowing: banner, isLowPower: lowPower, absentFor: absentFor)
+        CameraMode.resolve(isWindowShowingCamera: window, isBannerShowing: banner, isLowPower: lowPower, absentFor: absentFor)
     }
 
-    @Test func cameraWindowWinsOverEverything() {
-        #expect(resolve(window: true, banner: true, lowPower: true, absentFor: 600) == .preview)
-        #expect(resolve(window: true) == .preview)
+    @Test func theWindowShowingTheCameraWinsOverTheBannerAndIdling() {
+        #expect(resolve(window: true) == .preview(lowPower: false))
+        #expect(resolve(window: true, banner: true) == .preview(lowPower: false))
+        #expect(resolve(window: true, absentFor: 59) == .preview(lowPower: false))
+    }
+
+    @Test func theWindowsPreviewSlowsDownInLowPowerModeOrWithNobodyThere() {
+        #expect(resolve(window: true, lowPower: true) == .preview(lowPower: true))
+        #expect(resolve(window: true, absentFor: MonitorTiming.Camera.idleAfter) == .preview(lowPower: true))
+        #expect(resolve(window: true, banner: true, lowPower: true, absentFor: 600) == .preview(lowPower: true))
+        let slow = CameraMode.preview(lowPower: true).profile
+        #expect(slow.frameRate < CameraMode.preview(lowPower: false).profile.frameRate)
+        #expect(slow.frameRate > CameraMode.idle.profile.frameRate)
     }
 
     @Test func bannerWinsOverAbsence() {
@@ -20,8 +30,8 @@ struct CameraModeTests {
         #expect(resolve(banner: true, lowPower: true, absentFor: 600) == .bannerPreview(lowPower: true))
     }
 
-    @Test func bannerAnalysesLessOftenThanTheCameraWindow() {
-        let window = CameraMode.preview.profile
+    @Test func bannerAnalysesLessOftenThanTheWindow() {
+        let window = CameraMode.preview(lowPower: false).profile
         let banner = CameraMode.bannerPreview(lowPower: false).profile
         let bannerLowPower = CameraMode.bannerPreview(lowPower: true).profile
         #expect(banner.analysisInterval == 0.5)

@@ -20,11 +20,8 @@ enum ScreenshotWindow {
 
     /// The model the app builds, on a monitor that never starts its camera and settings kept apart from the user's.
     static func model(_ scene: Scene) throws -> AppWindowModel {
-        let defaults = try require(UserDefaults(suiteName: defaultsSuite))
-        defaults.removePersistentDomain(forName: defaultsSuite)
         let history = MemoryHistoryStore(records: FakeWeek.records(endingOn: ScreenshotStats.now, calendar: ScreenshotStats.calendar))
-        let monitor = PostureMonitor(settingsStore: SettingsStore(defaults: defaults), recorder: PostureRecorder(store: history))
-        let model = AppWindowModel(monitor: monitor, history: history, updates: UpdateController(), calendar: ScreenshotStats.calendar)
+        let model = try TestWindowModel(defaultsSuite: defaultsSuite, history: history, calendar: ScreenshotStats.calendar).model
 
         let frame = try ScreenshotBanners.frame(scene.pose)
         var settings = MonitorSettings()

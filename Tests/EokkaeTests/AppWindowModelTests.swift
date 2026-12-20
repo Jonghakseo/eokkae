@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import PostureCore
 import Testing
 @testable import Eokkae
@@ -7,18 +7,15 @@ import Testing
 struct AppWindowModelTests {
     private static let defaultsSuite = "dev.nookpi.eokkae.tests.window-model"
 
-    /// A model on a monitor that never starts its camera, with settings kept apart from the user's.
-    private static func make() throws -> (model: AppWindowModel, store: SettingsStore) {
-        let defaults = try #require(UserDefaults(suiteName: defaultsSuite))
-        defaults.removePersistentDomain(forName: defaultsSuite)
-        let store = SettingsStore(defaults: defaults)
-        let history = InMemoryHistory()
-        let monitor = PostureMonitor(settingsStore: store, recorder: PostureRecorder(store: history))
-        return (AppWindowModel(monitor: monitor, history: history, updates: UpdateController()), store)
+    private static func make() throws -> TestWindowModel {
+        try TestWindowModel(defaultsSuite: defaultsSuite, history: MemoryHistoryStore(records: []))
     }
 
+    private static let watching = MonitorSnapshot(phase: .posture(sustained: [], instant: []), isCalibrated: true)
+    private static let frame = FrameAnalysis.empty(frameSize: CGSize(width: 3, height: 4), thresholds: .standard)
+
     @Test func aChoiceInTheWindowReachesTheMonitorAndComesBackSaved() throws {
-        let (model, store) = try Self.make()
+        let (model, store) = try { let made = try Self.make(); return (made.model, made.store) }()
         model.select(Sensitivity.high)
         model.select(AlertDelay.fiveMinutes)
         model.select(BannerSize.large)
@@ -31,7 +28,7 @@ struct AppWindowModelTests {
     }
 
     @Test func changingHowTheBannerLooksAsksTheBannerToShowIt() throws {
-        let (model, store) = try Self.make()
+        let (model, store) = try { let made = try Self.make(); return (made.model, made.store) }()
         var asked = 0
         model.onBannerChange = { asked += 1 }
         model.select(BannerSize.small)
@@ -44,7 +41,7 @@ struct AppWindowModelTests {
     }
 
     @Test func theSwitchIsOffOnlyWhenNothingIsWatching() throws {
-        let (model, _) = try Self.make()
+        let model = try Self.make().model
         #expect(!model.isWatching)
         for phase in [MonitorPhase.cameraPermissionDenied, .cameraUnavailable] {
             model.show(MonitorSnapshot(phase: phase, isCalibrated: true))
@@ -56,12 +53,21 @@ struct AppWindowModelTests {
         }
     }
 
+    @Test func theSwitchStaysOnWhileTheCameraStarts() throws {
+        let model = try Self.make().model
+        model.show(MonitorSnapshot(phase: .paused, isCalibrated: true, isStarting: true))
+        #expect(model.isWatching)
+        model.show(MonitorSnapshot(phase: .cameraUnavailable, isCalibrated: true))
+        #expect(!model.isWatching)
+    }
+
     @Test func theSavedPoseIsNotDrawnInAnotherAppsCameraFormat() throws {
-        let (model, _) = try Self.make()
+        let model = try Self.make().model
         let pose = BodyLandmarks(leftShoulder: CGPoint(x: 0.3, y: 0.4), rightShoulder: CGPoint(x: 0.7, y: 0.4))
         var settings = MonitorSettings()
         settings.baselineLandmark = pose
         model.show(settings)
+        model.show(Self.watching)
         let frame = FrameAnalysis(frameSize: CGSize(width: 3, height: 4), landmarks: pose, deviations: nil, thresholds: .standard, instantIssues: [])
         model.show(frame)
         #expect(model.baselinePose == pose)
@@ -72,32 +78,53 @@ struct AppWindowModelTests {
     }
 
     @Test func theLiveFrameGoesWhenTheWindowStopsShowingTheCamera() throws {
-        let (model, _) = try Self.make()
+        let model = try Self.make().model
+        model.show(Self.watching)
         model.windowVisibilityChanged(true)
-        model.show(FrameAnalysis.empty(frameSize: CGSize(width: 3, height: 4), thresholds: .standard))
+        model.show(Self.frame)
         #expect(model.analysis != nil)
         model.open(.alerts)
         #expect(model.analysis == nil)
         model.open(.now)
-        model.show(FrameAnalysis.empty(frameSize: CGSize(width: 3, height: 4), thresholds: .standard))
+        model.show(Self.frame)
         model.windowVisibilityChanged(false)
         #expect(model.analysis == nil)
     }
-}
 
-private final class InMemoryHistory: PostureHistoryStore {
-    private var stored: [PostureMinuteRecord] = []
-
-    func append(_ record: PostureMinuteRecord) throws {
-        stored.append(record)
+    @Test func theLastFrameDoesNotOutliveTheCamera() throws {
+        let model = try Self.make().model
+        model.windowVisibilityChanged(true)
+        for phase in [MonitorPhase.paused, .cameraPermissionDenied, .cameraUnavailable, .awaitingCameraPermission] {
+            model.show(Self.watching)
+            model.show(Self.frame)
+            #expect(model.analysis != nil)
+            model.show(MonitorSnapshot(phase: phase, isCalibrated: true))
+            #expect(model.analysis == nil)
+            // A frame that was already on its way is not shown either.
+            model.show(Self.frame)
+            #expect(model.analysis == nil)
+        }
     }
 
-    func records(in interval: DateInterval) throws -> [PostureMinuteRecord] {
-        stored.filter { interval.contains($0.minute) }
+    @Test func theCameraRunsFastOnlyWhileTheWindowShowsIt() throws {
+        let made = try Self.make()
+        let (model, monitor) = (made.model, made.monitor)
+        #expect(monitor.cameraMode == .active)
+        model.windowVisibilityChanged(true)
+        #expect(monitor.cameraMode == .preview(lowPower: false))
+        model.open(.settings)
+        #expect(monitor.cameraMode == .active)
+        model.open(.now)
+        #expect(monitor.cameraMode == .preview(lowPower: false))
+        // Closed, minimized or fully covered.
+        model.windowVisibilityChanged(false)
+        #expect(monitor.cameraMode == .active)
     }
 
-    func deleteAll() throws {
-        stored.removeAll()
+    @Test func aWindowShowsItsContentOnlyOnScreenAndUncovered() {
+        #expect(AppWindowController.showsContent(isVisible: true, occlusion: [.visible]))
+        #expect(!AppWindowController.showsContent(isVisible: true, occlusion: []))
+        #expect(!AppWindowController.showsContent(isVisible: false, occlusion: [.visible]))
     }
 }
 
