@@ -41,7 +41,7 @@ Other notes
 
 ## App Privacy (앱 개인정보 보호)
 
-App Store Connect > 앱 개인정보 보호에서 **"데이터를 수집하지 않음(Data Not Collected)"**을 고르세요.
+App Store Connect > 앱 개인정보 보호에서 **데이터를 수집하지 않음(Data Not Collected)** 항목을 고르세요.
 
 근거(Apple 정의로 "수집"은 앱 밖, 즉 개발자나 제3자가 데이터에 접근할 수 있게 기기 밖으로 보내는 것을 뜻해요):
 
