@@ -50,7 +50,7 @@ else
       exit 1
     fi
   fi
-  # Sparkle installs only updates signed by the private half of this key (see README, 배포).
+  # Sparkle installs only updates signed by the private half of this key (see docs/development.md, 배포).
   PUBLIC_ED_KEY=$(tr -d '[:space:]' < scripts/sparkle-public-key.txt)
   if [[ -z "$PUBLIC_ED_KEY" ]]; then
     echo "scripts/sparkle-public-key.txt is empty. Put the output of Sparkle's 'generate_keys -p' in it." >&2

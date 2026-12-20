@@ -1,0 +1,31 @@
+# 설치
+
+macOS 14 이상, Apple silicon(M1 이상) Mac에서 돌아가요.
+
+1. [최신 릴리스](https://github.com/Jonghakseo/eokkae/releases/latest)에서 `Eokkae-버전.dmg`를 받아 Eokkae를 Applications 폴더로 옮겨요.
+2. 앱을 열고 카메라 접근을 허용해요.
+3. 바르게 앉아 **보정**을 누르고 5초간 그대로 있어요.
+
+카메라를 옮기면 다시 보정하세요.
+
+## 업데이트
+
+새 버전이 나오면 앱이 알려 줘요. 메뉴에서 **업데이트 확인** 항목을 눌러 바로 확인할 수도 있어요. 업데이트해도 카메라 권한과 설정은 그대로예요.
+
+## 지우기
+
+Applications 폴더에서 Eokkae를 지워요. 설정과 기록까지 지우려면 아래 두 곳도 지워요.
+
+- `~/Library/Preferences/dev.nookpi.eokkae.plist`
+- `~/Library/Application Support/Eokkae/`
+
+## 직접 빌드
+
+명령줄 도구(Swift 5.10 이상)만 있으면 돼요.
+
+```sh
+make install   # 빌드해서 ~/Applications에 넣고 실행
+make test
+```
+
+배포와 앱스토어 빌드는 [개발과 배포](development.md)를 보세요.

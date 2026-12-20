@@ -2,7 +2,7 @@
 # Builds the Mac App Store package for the version tag at HEAD: build/appstore/Eokkae-X.Y.Z.pkg, ready to upload
 # with Transporter or altool. It uploads nothing.
 #
-# Needs, from the Apple Developer account (README, 앱스토어판; docs/appstore/checklist.md):
+# Needs, from the Apple Developer account (docs/development.md, 앱스토어판; docs/appstore/checklist.md):
 #   APP_STORE_TEAM_ID             the 10-character team ID
 #   APP_STORE_SIGN_IDENTITY       "Apple Distribution: …" in this Mac's keychain
 #   APP_STORE_INSTALLER_IDENTITY  "3rd Party Mac Developer Installer: …" or "Mac Installer Distribution: …"
