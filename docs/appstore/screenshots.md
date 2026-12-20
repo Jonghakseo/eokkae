@@ -20,8 +20,8 @@ make screenshots
 
 - **카메라 화면은 코드로 그린 그림**이에요(`Screenshots/VirtualCameraFrame.swift`). 단순한 방(벽, 창, 화분) 앞에 앉은 가상의 사람을 CoreGraphics로 그리고, 자세는 바른 자세와 거북목(머리가 화면 쪽으로 다가와 커 보이고 어깨 쪽으로 내려감) 두 가지예요. 3:4 세로 프레임이라 기본 카메라 화면("세로")과 같은 모양이에요.
 - **랜드마크(코·눈·귀·어깨)는 그림의 기하에서 계산**해요. 좌표는 `BodyLandmarksDetector`가 내는 것과 같은 Vision 정규화 좌표(원점 왼쪽 아래, 좌우 반전 전)라서, 앱의 오버레이가 미리보기처럼 좌우를 뒤집어 그리면 그림과 정확히 겹쳐요. 판정도 앱 코드(`PostureMetrics`, `PostureEvaluator`, `PostureAdvice`)가 해요: 기준 자세는 바른 자세 그림이고, 거북목 그림은 기본 판정 기준("보통")에서 `거북목 (머리 앞으로)` 하나로 판정되며 설명 줄은 "머리가 기준보다 18% 화면에 가까워요 · 턱을 당기고 머리를 뒤로 빼세요"예요. 테스트가 이것을 확인해요.
-- **경고·칭찬 배너는 앱의 실제 `AlertBannerPanel`**을 화면에 띄우지 않고 그린 거예요. 카메라 썸네일에는 `AlertCameraView.showStill(_:)`로 그림을 넣고, 지금 자세(점·선)와 기준 자세(흰 점선)는 앱의 `AlertLandmarkOverlay`가 그려요. 배너 크기는 "크게"예요.
-- **앱 창은 앱의 실제 `AppWindowView`**를 화면에 띄우지 않고 그린 거예요(`Screenshots/ScreenshotWindow.swift`). 앱이 쓰는 `AppWindowModel`에 카메라를 켜지 않는 `PostureMonitor`를 붙이고, 카메라 자리에는 `CameraFeedView.showStill(_:)`로 그림을 넣어요. 상태 문구, 측정 막대, 지금 자세(점·선)와 기준 자세(흰 점선)는 앱 코드가 그 그림을 분석한 결과예요. 창 모서리와 창 버튼 세 개만 따로 그려요.
+- **경고·칭찬 배너**는 앱의 실제 `AlertBannerPanel`을 화면에 띄우지 않고 그린 거예요. 카메라 썸네일에는 `AlertCameraView.showStill(_:)`로 그림을 넣고, 지금 자세(점·선)와 기준 자세(흰 점선)는 앱의 `PoseOverlay`가 그려요. 배너 크기는 "크게"예요.
+- **앱 창**은 앱의 실제 `AppWindowView`를 화면에 띄우지 않고 그린 거예요(`Screenshots/ScreenshotWindow.swift`). 앱이 쓰는 `AppWindowModel`에 카메라를 켜지 않는 `PostureMonitor`를 붙이고, 카메라 자리에는 `CameraFeedView.showStill(_:)`로 그림을 넣어요. 상태 문구, 측정 막대, 지금 자세(점·선)와 기준 자세(흰 점선)는 앱 코드가 그 그림을 분석한 결과예요. 창 모서리와 창 버튼 세 개만 따로 그려요.
 - **기록은 지어낸 일주일**이에요(`Screenshots/ScreenshotStats.swift`의 `FakeWeek`): 9시 전후 출근, 점심 부재중, 짧은 휴식, 오후에 거북목·구부정함이 몇 번 있는 하루. 날짜는 2026년 6월 10일(수)로 고정해서 다시 만들어도 같은 그림이 나와요. 지금 자세 화면의 오늘 요약과 통계 화면이 이 기록을 써요.
 - **메뉴바 아이콘**은 앱의 `StatusIcon`(EokkaeArt의 벡터 그림)을 그대로 크게 그려요.
 - 배경은 앱 아이콘의 남색 그라데이션이고, 맨 위에는 시계와 Eokkae 아이콘만 있는 단순한 메뉴바를 그려요. Apple 로고나 다른 앱 아이콘은 그리지 않아요.
