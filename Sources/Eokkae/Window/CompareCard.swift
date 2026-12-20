@@ -6,10 +6,10 @@ import SwiftUI
 struct CompareCard: View {
     private static let rowHeight: CGFloat = 22
     private static let rowSpacing: CGFloat = 6
-    private static let columnSpacing: CGFloat = 8
-    private static let nameWidth: CGFloat = 70
-    private static let valueWidth: CGFloat = 46
-    private static let limitWidth: CGFloat = 52
+    private static let columnSpacing: CGFloat = 6
+    private static let nameWidth: CGFloat = 72
+    private static let valueWidth: CGFloat = 54
+    private static let limitWidth: CGFloat = 50
 
     let analysis: FrameAnalysis?
     let sensitivity: Sensitivity

@@ -42,10 +42,18 @@ struct NowPane: View {
     private var camera: some View {
         VStack(alignment: .leading, spacing: 8) {
             CameraCard(model: model, shape: cameraShape)
-            Text(model.snapshot.isCalibrated ? "점과 선은 지금 자세, 흰 점선은 기준 자세예요." : "카메라를 옮기면 다시 보정해 주세요.")
+            Text(cameraCaption)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// What the drawing over the picture means. A baseline saved before poses were kept has no pose to draw.
+    private var cameraCaption: String {
+        guard model.snapshot.isCalibrated else { return "카메라를 옮기면 다시 보정해 주세요." }
+        return model.settings.baselineLandmark == nil
+            ? "점과 선은 지금 자세예요. 다시 보정하면 기준 자세도 흰 점선으로 보여요."
+            : "점과 선은 지금 자세, 흰 점선은 기준 자세예요."
     }
 
     private var cameraShape: CameraShape {
