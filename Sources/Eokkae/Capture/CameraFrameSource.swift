@@ -74,10 +74,12 @@ final class CameraFrameSource: NSObject, AVCaptureVideoDataOutputSampleBufferDel
         }
     }
 
+    /// Like the mode, a new framing waits for a stopped session to start.
     func setFraming(_ framing: CameraFraming) {
         queue.async { [weak self] in
             guard let self else { return }
             self.framing = framing
+            guard self.session.isRunning else { return }
             self.reapplyPolicy.reset()
             self.applyFormat()
         }
