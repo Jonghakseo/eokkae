@@ -30,8 +30,8 @@ enum OffscreenRenderer {
     }
 
     /// Draws a view the AppKit way (its `draw(_:)` and its subviews'), which is what SwiftUI hosting views need.
-    static func viewImage(of view: NSView, scale: CGFloat) -> CGImage? {
-        view.appearance = NSAppearance(named: .aqua)
+    static func viewImage(of view: NSView, scale: CGFloat, appearance: NSAppearance? = NSAppearance(named: .aqua)) -> CGImage? {
+        view.appearance = appearance
         view.layoutSubtreeIfNeeded()
         let bounds = view.bounds
         guard let rep = NSBitmapImageRep(
@@ -44,11 +44,6 @@ enum OffscreenRenderer {
         rep.size = bounds.size
         view.cacheDisplay(in: bounds, to: rep)
         return rep.cgImage
-    }
-
-    static func dump(_ layer: CALayer, depth: Int) {
-        print(String(repeating: "  ", count: depth), type(of: layer), layer.frame, layer.isHidden, layer.contents != nil, layer.delegate.map { String(describing: type(of: $0)) } ?? "-")
-        layer.sublayers?.forEach { dump($0, depth: depth + 1) }
     }
 
     private static func raiseResolution(of view: NSView, to scale: CGFloat) {

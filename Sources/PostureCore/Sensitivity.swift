@@ -9,9 +9,18 @@ public enum Sensitivity: String, CaseIterable, Codable {
 
     public var title: String {
         switch self {
-        case .low: "느슨하게 (확실히 나쁠 때만)"
+        case .low: "느슨하게"
         case .medium: "보통"
-        case .high: "엄격하게 (조금만 흐트러져도)"
+        case .high: "엄격하게"
+        }
+    }
+
+    /// What the choice means, shown under the picker.
+    public var detail: String {
+        switch self {
+        case .low: "확실히 나쁠 때만 문제 자세로 봐요."
+        case .medium: "기준 자세에서 눈에 띄게 벗어나면 문제 자세로 봐요."
+        case .high: "조금만 흐트러져도 문제 자세로 봐요."
         }
     }
 

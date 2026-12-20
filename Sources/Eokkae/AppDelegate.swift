@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBar: StatusBarController?
     private var alertBanner: AlertBannerController?
     private var soundAlert: SoundAlertController?
-    private var cameraWindow: CameraWindowController?
+    private var appWindow: AppWindowController?
     private var wasCalibrated = true
     private var powerObserver: SystemPowerObserver?
     #if !APP_STORE
@@ -24,25 +24,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let settingsStore = SettingsStore.forCurrentRun()
         let historyStore = FileHistoryStore(directory: FileHistoryStore.defaultDirectory())
         let monitor = PostureMonitor(settingsStore: settingsStore, recorder: PostureRecorder(store: historyStore))
-        let cameraWindow = CameraWindowController(monitor: monitor)
-        let statsWindow = StatsWindowController(store: historyStore)
         #if APP_STORE
-        statusBar = StatusBarController(monitor: monitor, statsWindow: statsWindow, cameraWindow: cameraWindow)
+        let model = AppWindowModel(monitor: monitor, history: historyStore)
+        let appWindow = AppWindowController(model: model)
+        statusBar = StatusBarController(monitor: monitor, window: appWindow)
         #else
         let updates = UpdateController()
         self.updates = updates
-        statusBar = StatusBarController(
-            monitor: monitor,
-            statsWindow: statsWindow,
-            cameraWindow: cameraWindow,
-            updates: updates
-        )
+        let model = AppWindowModel(monitor: monitor, history: historyStore, updates: updates)
+        let appWindow = AppWindowController(model: model)
+        let statusBar = StatusBarController(monitor: monitor, window: appWindow, updates: updates)
+        self.statusBar = statusBar
+        updates.onReminderChange = { [weak statusBar, weak model] in
+            statusBar?.updateReminderChanged()
+            model?.updateChanged()
+        }
         #endif
+        self.appWindow = appWindow
         let alertBanner = AlertBannerController(monitor: monitor)
         self.alertBanner = alertBanner
-        statusBar?.onBannerSizeChange = { [weak alertBanner] in alertBanner?.applyBannerSize() }
+        model.onBannerSizeChange = { [weak alertBanner] in alertBanner?.applyBannerSize() }
         soundAlert = SoundAlertController(monitor: monitor)
-        self.cameraWindow = cameraWindow
         powerObserver = makePowerObserver(for: monitor)
         self.monitor = monitor
         monitor.start()
@@ -52,13 +54,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The first calibration is the user's call: open the camera so they can set up and save a baseline,
-    /// on first launch and whenever the current camera view has none.
+    /// The first calibration is the user's call: the window opens on the camera so they can set up and save a
+    /// baseline, on first launch and whenever the current camera view has none.
     @MainActor
     private func promptCalibrationIfNeeded(_ snapshot: MonitorSnapshot) {
         defer { wasCalibrated = snapshot.isCalibrated }
         guard wasCalibrated, !snapshot.isCalibrated else { return }
-        cameraWindow?.show()
+        appWindow?.show(.now)
     }
 
     @MainActor
@@ -69,6 +71,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observer.onLowPowerModeChange = { monitor.setLowPowerMode($0) }
         monitor.setLowPowerMode(observer.isLowPowerModeEnabled)
         return observer
+    }
+
+    /// Opening Eokkae again while it runs (Spotlight, the Applications folder) brings up its window, since a menu
+    /// bar app has no Dock icon to click.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        MainActor.assumeIsolated { appWindow?.show() }
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {

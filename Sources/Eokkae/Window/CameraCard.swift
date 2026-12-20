@@ -1,0 +1,159 @@
+import PostureCore
+import SwiftUI
+
+/// The live camera, and over it what the camera needs from the user: a calibration, a permission, or nothing.
+struct CameraCard: View {
+    /// What lies over the picture.
+    enum Notice: Equatable {
+        /// Calibrated and running: only the small "다시 보정" button.
+        case none
+        case needsCalibration
+        case calibrating
+        /// Calibration was asked for and starts once the camera can be measured.
+        case calibrationPending
+        /// No picture to show.
+        case off(symbol: String, text: String, offersPrivacySettings: Bool)
+
+        init(snapshot: MonitorSnapshot) {
+            switch snapshot.phase {
+            case .paused:
+                self = .off(symbol: "pause.circle", text: "일시정지됨", offersPrivacySettings: false)
+            case .awaitingCameraPermission:
+                self = .off(symbol: "video", text: "카메라 권한을 기다리는 중이에요", offersPrivacySettings: false)
+            case .cameraPermissionDenied:
+                self = .off(symbol: "video.slash", text: "카메라 권한이 필요해요", offersPrivacySettings: true)
+            case .cameraUnavailable:
+                self = .off(symbol: "video.slash", text: "카메라를 쓸 수 없어요", offersPrivacySettings: false)
+            case .calibrating:
+                self = .calibrating
+            case .personNotVisible, .awaitingCalibration, .cameraShared, .posture:
+                if snapshot.isCalibrationPending {
+                    self = .calibrationPending
+                } else {
+                    self = snapshot.isCalibrated ? .none : .needsCalibration
+                }
+            }
+        }
+
+        var showsPicture: Bool {
+            if case .off = self { return false }
+            return true
+        }
+    }
+
+    let model: AppWindowModel
+    let shape: CameraShape
+
+    /// A calibration measures the person in the picture, so it waits for one to be there.
+    private var canCalibrate: Bool {
+        model.snapshot.phase != .personNotVisible
+    }
+
+    var body: some View {
+        let notice = Notice(snapshot: model.snapshot)
+        let outline = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        CameraFeed(model: model, analysis: notice.showsPicture ? model.analysis : nil, baseline: model.baselinePose)
+            .overlay { overlay(for: notice) }
+            .overlay(alignment: .topLeading) {
+                if notice.showsPicture { liveBadge }
+            }
+            .frame(width: shape.size.width, height: shape.size.height)
+            .background(Color.black)
+            .clipShape(outline)
+            .overlay(outline.strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
+    }
+
+    @ViewBuilder
+    private func overlay(for notice: Notice) -> some View {
+        switch notice {
+        case .none:
+            Button(action: model.calibrate) {
+                Label("다시 보정", systemImage: "scope").font(.system(size: 12, weight: .semibold))
+            }
+            .buttonStyle(CameraPillButtonStyle())
+            .disabled(!canCalibrate)
+            .help(canCalibrate ? "지금 자세를 기준 자세로 다시 저장해요" : "어깨가 화면에 보여야 보정할 수 있어요")
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 12)
+        case .needsCalibration:
+            prompt(title: "바르게 앉아 주세요", detail: "5초 동안 재서 기준 자세로 저장해요") {
+                Button(action: model.calibrate) {
+                    Label("보정 시작", systemImage: "scope").font(.system(size: 13, weight: .semibold))
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!canCalibrate)
+            }
+        case .calibrating:
+            prompt(title: "보정 중이에요", detail: "5초 동안 그대로 있어 주세요") {
+                ProgressView().controlSize(.small).colorScheme(.dark)
+            }
+        case .calibrationPending:
+            prompt(title: "보정을 기다리는 중이에요", detail: "카메라를 쓸 수 있게 되면 바로 시작해요") {
+                ProgressView().controlSize(.small).colorScheme(.dark)
+            }
+        case .off(let symbol, let text, let offersPrivacySettings):
+            VStack(spacing: 10) {
+                Image(systemName: symbol).font(.system(size: 30, weight: .light))
+                Text(text).font(.system(size: 13, weight: .medium))
+                if offersPrivacySettings {
+                    Button("시스템 설정 열기", action: model.openCameraPrivacySettings).padding(.top, 4)
+                }
+            }
+            .foregroundStyle(.white.opacity(0.85))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(white: 0.16))
+        }
+    }
+
+    /// A request over the lower part of the picture, which stays visible so the user can set up their seat.
+    private func prompt(title: String, detail: String, @ViewBuilder action: () -> some View) -> some View {
+        VStack(spacing: 8) {
+            Spacer()
+            Text(title).font(.system(size: 17, weight: .bold))
+            Text(detail).font(.system(size: 12)).opacity(0.85)
+            action().padding(.top, 8)
+        }
+        .foregroundStyle(.white)
+        .padding(.bottom, 26)
+        .frame(maxWidth: .infinity)
+        .background(LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.72)], startPoint: .top, endPoint: .bottom))
+    }
+
+    private var liveBadge: some View {
+        HStack(spacing: 5) {
+            Circle().fill(Color(nsColor: .systemRed)).frame(width: 6, height: 6)
+            Text("실시간").font(.system(size: 11, weight: .semibold))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 8)
+        .frame(height: 22)
+        .background(Capsule().fill(.black.opacity(0.45)))
+        .padding(10)
+        .accessibilityHidden(true)
+    }
+}
+
+/// A dark translucent capsule that reads over any camera picture.
+private struct CameraPillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Pill(configuration: configuration)
+    }
+
+    /// A view of its own, because only a view reads whether the button is enabled.
+    private struct Pill: View {
+        let configuration: Configuration
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .background(Capsule().fill(.black.opacity(configuration.isPressed ? 0.7 : 0.5)))
+                .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.5))
+                .opacity(isEnabled ? 1 : 0.55)
+                .contentShape(Capsule())
+        }
+    }
+}

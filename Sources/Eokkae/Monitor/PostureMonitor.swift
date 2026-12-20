@@ -13,12 +13,14 @@ final class PostureMonitor {
         didSet {
             settingsStore.save(settings)
             evaluator = PostureEvaluator(settings: settings)
+            if settings != oldValue { settingsObservers.forEach { $0(settings) } }
         }
     }
 
     private(set) var isRunning = false
 
     private var observers: [(MonitorSnapshot) -> Void] = []
+    private var settingsObservers: [(MonitorSettings) -> Void] = []
     private var judgementResetObservers: [() -> Void] = []
     private var startTask: Task<Void, Never>?
     /// Bumped by every start and pause, so a start that `pause()` gave up on knows it is stale.
@@ -63,6 +65,12 @@ final class PostureMonitor {
     func observe(_ observer: @escaping (MonitorSnapshot) -> Void) {
         observers.append(observer)
         observer(snapshot)
+    }
+
+    /// Called with the settings now and after every change, whoever made it (a calibration saves a baseline too).
+    func observeSettings(_ observer: @escaping (MonitorSettings) -> Void) {
+        settingsObservers.append(observer)
+        observer(settings)
     }
 
     /// Called when a settings change resets the posture judgement, before the next snapshot.
@@ -318,7 +326,7 @@ final class PostureMonitor {
 
     private func updateCameraMode(at time: TimeInterval) {
         cameraMode = CameraMode.resolve(
-            isCameraWindowOpen: previewClients.contains(.cameraWindow),
+            isCameraWindowOpen: previewClients.contains(.appWindow),
             isBannerShowing: previewClients.contains(.alertBanner),
             isLowPower: isLowPower,
             absentFor: presence.state.absence(at: time)

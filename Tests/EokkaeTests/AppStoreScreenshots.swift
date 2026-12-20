@@ -19,6 +19,7 @@ struct AppStoreScreenshots {
         try checkDrawnPostures()
         let folder = URL(fileURLWithPath: try require(Self.outputFolder), isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try checkWindowPanes()
         for shot in try ScreenshotScenes.all() {
             #expect(shot.image.width == 2880 && shot.image.height == 1800)
             try write(shot.image, to: folder.appendingPathComponent(shot.name).appendingPathExtension("png"))
@@ -34,6 +35,15 @@ struct AppStoreScreenshots {
         let deviations = try require(turtle.deviations)
         #expect(PostureAdvice.lines(for: turtle.instantIssues, deviations: deviations, thresholds: turtle.thresholds)
             == ["머리가 기준보다 18% 화면에 가까워요 · 턱을 당기고 머리를 뒤로 빼세요"])
+    }
+
+    /// The window says about the drawings what the banner says.
+    private func checkWindowPanes() throws {
+        let turtle = try ScreenshotWindow.model(ScreenshotWindow.Scene(pane: .now, pose: .turtle))
+        let status = NowStatus(snapshot: turtle.snapshot, analysis: turtle.analysis)
+        #expect(status.title == "거북목 (머리 앞으로)")
+        #expect(status.detail == "머리가 기준보다 18% 화면에 가까워요 · 턱을 당기고 머리를 뒤로 빼세요")
+        #expect(turtle.today.hasData && turtle.stats.hasData)
     }
 
     private func write(_ image: CGImage, to url: URL) throws {

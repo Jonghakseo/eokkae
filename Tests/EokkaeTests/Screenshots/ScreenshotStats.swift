@@ -1,9 +1,8 @@
 import AppKit
 import PostureCore
-import SwiftUI
 @testable import Eokkae
 
-/// The real statistics window, filled with a made-up week: no one's actual records.
+/// When the screenshots are: a made-up week of records ends on this day. No one's actual records.
 @MainActor
 enum ScreenshotStats {
     static let calendar: Calendar = {
@@ -15,29 +14,6 @@ enum ScreenshotStats {
 
     /// A weekday evening, after the made-up working day.
     static let now: Date = calendar.date(from: DateComponents(year: 2026, month: 6, day: 10, hour: 18, minute: 20)) ?? Date()
-
-    /// The window's usual width, just tall enough for the day's content without scrolling.
-    private static let windowSize = CGSize(width: StatsLayout.initialSize.width, height: 632)
-
-    /// The window with its title bar, as the theme frame draws it.
-    static func window(scale: CGFloat) throws -> CGImage {
-        let store = MemoryHistoryStore(records: FakeWeek.records(endingOn: now, calendar: calendar))
-        let model = StatsViewModel(store: store, calendar: calendar)
-        model.range = .today
-        model.load(now: now)
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: windowSize),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "자세 통계"
-        window.appearance = NSAppearance(named: .aqua)
-        window.contentViewController = NSHostingController(rootView: StatsView(model: model))
-        window.setContentSize(windowSize)
-        let frameView = try require(window.contentView?.superview)
-        return try require(OffscreenRenderer.viewImage(of: frameView, scale: scale))
-    }
 }
 
 final class MemoryHistoryStore: PostureHistoryStore {

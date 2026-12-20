@@ -1,11 +1,19 @@
 import SwiftUI
 
-struct StatsView: View {
+/// The posture history: the range picker and the record actions beside the title, then the charts.
+struct StatsPane: View {
     @Bindable var model: StatsViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: StatsLayout.sectionSpacing) {
-            header
+        VStack(alignment: .leading, spacing: 14) {
+            PaneTitle(title: AppPane.stats.title) {
+                rangePicker
+                Button("통계 복사") { model.copyReport() }
+                    .disabled(!model.hasData)
+                    .help("이 기간의 Markdown 리포트를 복사해 AI 도우미에 붙여 넣을 수 있어요")
+                Button("초기화…") { model.isConfirmingReset = true }
+                    .disabled(!model.hasData)
+            }
             if model.hasData {
                 ScrollView {
                     StatsContentView(model: model)
@@ -14,26 +22,11 @@ struct StatsView: View {
                 emptyState
             }
         }
-        .padding(StatsLayout.windowPadding)
-        .frame(minWidth: StatsLayout.minimumWidth, maxWidth: .infinity, minHeight: StatsLayout.minimumHeight, maxHeight: .infinity, alignment: .topLeading)
-        .environment(\.locale, .korean)
         .onChange(of: model.range) { model.load() }
         .confirmationDialog("자세 기록을 모두 삭제할까요?", isPresented: $model.isConfirmingReset) {
             Button("기록 삭제", role: .destructive) { model.resetHistory() }
         } message: {
             Text("기록된 모든 데이터가 지워지며 되돌릴 수 없어요.")
-        }
-    }
-
-    private var header: some View {
-        HStack(spacing: StatsLayout.itemSpacing) {
-            rangePicker
-            Spacer()
-            Button("통계 복사") { model.copyReport() }
-                .disabled(!model.hasData)
-                .help("이 기간의 Markdown 리포트를 복사해 AI 도우미에 붙여 넣을 수 있어요")
-            Button("초기화…") { model.isConfirmingReset = true }
-                .disabled(!model.hasData)
         }
     }
 
@@ -45,6 +38,7 @@ struct StatsView: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+        .fixedSize()
     }
 
     private var emptyState: some View {

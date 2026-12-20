@@ -2,7 +2,7 @@ import AppKit
 import PostureCore
 @testable import Eokkae
 
-/// The five App Store screenshots: real app UI drawn off screen with made-up data and a drawn camera picture,
+/// The six App Store screenshots: real app UI drawn off screen with made-up data and a drawn camera picture,
 /// on a plain background with a headline.
 @MainActor
 enum ScreenshotScenes {
@@ -15,9 +15,19 @@ enum ScreenshotScenes {
         [
             Shot(name: "1-alert", image: try alert()),
             Shot(name: "2-praise", image: try praise()),
-            Shot(name: "3-stats", image: try stats()),
-            Shot(name: "4-menu", image: try menu()),
-            Shot(name: "5-menubar", image: try menuBarIcons()),
+            Shot(name: "3-now", image: try window(
+                ScreenshotWindow.Scene(pane: .now, pose: .turtle), icon: .issue, clock: clock(hour: 16, minute: 48),
+                title: "지금 자세를 바로 확인해요", subtitle: "기준 자세와 얼마나 다른지 실시간으로 보여 줘요"
+            )),
+            Shot(name: "4-stats", image: try window(
+                ScreenshotWindow.Scene(pane: .stats), icon: .good, clock: clock(hour: 18, minute: 20),
+                title: "하루 자세를 한눈에", subtitle: "바른 자세·안 좋은 자세·부재중을 5분 단위로"
+            )),
+            Shot(name: "5-alerts", image: try window(
+                ScreenshotWindow.Scene(pane: .alerts), icon: .good, clock: clock(hour: 10, minute: 18),
+                title: "알림은 내 방식대로", subtitle: "판정 기준, 알림까지 시간, 알림음, 배너 크기를 한 창에서 정해요"
+            )),
+            Shot(name: "6-menubar", image: try menuBarIcons()),
         ]
     }
 
@@ -66,53 +76,16 @@ enum ScreenshotScenes {
         return try canvas.makeImage()
     }
 
-    private static func stats() throws -> CGImage {
+    /// The app window under a headline, with the menu bar icon it was opened from highlighted.
+    private static func window(_ scene: ScreenshotWindow.Scene, icon: StatusIcon.Key, clock: String, title: String, subtitle: String) throws -> CGImage {
         let canvas = try ScreenshotCanvas()
-        canvas.drawMenuBar(icon: .good, clock: clock(hour: 18, minute: 20))
-        let top = canvas.drawHeadline("하루 자세를 한눈에", "바른 자세·안 좋은 자세·부재중을 5분 단위로", top: 66)
-        let zoom: CGFloat = 0.95
-        let window = try ScreenshotStats.window(scale: zoom * ScreenshotCanvas.scale)
-        let size = ScreenshotCanvas.pointSize(of: window, renderedAt: ScreenshotCanvas.scale)
+        canvas.drawMenuBar(icon: icon, clock: clock, highlighted: true)
+        let top = canvas.drawHeadline(title, subtitle, top: 58)
+        let window = try ScreenshotWindow.image(scene, scale: ScreenshotCanvas.scale)
+        let size = ScreenshotWindow.size
         let room = ScreenshotCanvas.size.height - top
-        let rect = CGRect(x: (ScreenshotCanvas.size.width - size.width) / 2, y: top + max(24, (room - size.height) / 2), width: size.width, height: size.height)
-        canvas.draw(window, in: rect, cornerRadius: 10 * zoom)
-        return try canvas.makeImage()
-    }
-
-    private static func menu() throws -> CGImage {
-        let canvas = try ScreenshotCanvas()
-        let item = canvas.drawMenuBar(icon: .good, clock: clock(hour: 10, minute: 18), highlighted: true)
-        let zoom: CGFloat = 1.6
-        let pixelScale = zoom * ScreenshotCanvas.scale
-        let menu = try ScreenshotMenu.menuImage(scale: pixelScale)
-        let submenu = try ScreenshotMenu.submenuImage(scale: pixelScale)
-        let menuSize = ScreenshotCanvas.pointSize(of: menu, renderedAt: ScreenshotCanvas.scale)
-        let submenuSize = ScreenshotCanvas.pointSize(of: submenu, renderedAt: ScreenshotCanvas.scale)
-        let shadowPadding = ScreenshotMenu.shadowPadding * zoom
-
-        // Like a status item's menu near the screen edge: below the item, pushed left to stay on screen,
-        // with the submenu opening to the left.
-        let panelWidth = menuSize.width - shadowPadding * 2
-        let panelRight = min(item.minX + panelWidth, ScreenshotCanvas.size.width - 8)
-        let menuRect = CGRect(x: panelRight - panelWidth - shadowPadding, y: item.maxY + 3 - shadowPadding, width: menuSize.width, height: menuSize.height)
-        let rowTop = menuRect.minY + ScreenshotMenu.highlightedRowTop * zoom
-        let submenuRect = CGRect(
-            x: menuRect.minX + shadowPadding * 2 + 2 * zoom - submenuSize.width,
-            y: rowTop - (ScreenshotMenu.shadowPadding + ScreenshotMenu.verticalPadding) * zoom,
-            width: submenuSize.width,
-            height: submenuSize.height
-        )
-        canvas.draw(menu, in: menuRect, shadow: false)
-        canvas.draw(submenu, in: submenuRect, shadow: false)
-
-        let left: CGFloat = 96
-        let width = submenuRect.minX + shadowPadding - left - 40
-        var y: CGFloat = 230
-        let title = ScreenshotCanvas.TextStyle(font: ScreenshotCanvas.title.font, color: .white, alignment: .left)
-        let subtitle = ScreenshotCanvas.TextStyle(font: ScreenshotCanvas.subtitle.font, color: ScreenshotCanvas.subtitle.color, alignment: .left, lineSpacing: 8)
-        y += canvas.drawText("메뉴바에서\n모두 정해요", style: title, x: left, top: y, width: width)
-        y += 22
-        canvas.drawText("판정 기준, 알림까지 시간,\n알림음, 배너 크기", style: subtitle, x: left, top: y, width: width)
+        let rect = CGRect(x: (ScreenshotCanvas.size.width - size.width) / 2, y: top + max(20, (room - size.height) / 2), width: size.width, height: size.height)
+        canvas.draw(window, in: rect)
         return try canvas.makeImage()
     }
 
@@ -140,7 +113,7 @@ enum ScreenshotScenes {
         return try canvas.makeImage()
     }
 
-    /// A zoomed-in slice of the menu bar with the icon at one posture, and the status line the menu shows for it.
+    /// A zoomed-in slice of the menu bar with the icon at one posture, and the status line the icon's menu shows for it.
     private static func drawIconCard(on canvas: ScreenshotCanvas, card: CGRect, key: StatusIcon.Key, phase: MonitorPhase) {
         let context = canvas.context
         context.addPath(CGPath(roundedRect: card, cornerWidth: 28, cornerHeight: 28, transform: nil))

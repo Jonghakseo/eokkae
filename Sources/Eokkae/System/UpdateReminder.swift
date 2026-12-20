@@ -1,7 +1,7 @@
 #if !APP_STORE
 /// The gentle reminder of a new version that a scheduled check found and Sparkle chose not to show, because
-/// Eokkae was not in front (see UpdateController). While one is pending, the menu offers to install it and the menu
-/// bar icon carries a dot, until the user looks at the update or its session ends.
+/// Eokkae was not in front (see UpdateController). While one is pending, the app window and the menu bar icon's menu offer to
+/// install it and the icon carries a dot, until the user looks at the update or its session ends.
 struct UpdateReminder: Equatable {
     private(set) var version: String?
 

@@ -35,4 +35,11 @@ struct AlertDelayTests {
         }
         #expect(!earlyAlert)
     }
+
+    @Test func summarySaysTheBadTimeAndTheWindowItAddsUpIn() {
+        #expect(AlertDelay.off.summary == "자세 알림을 보내지 않아요.")
+        #expect(AlertDelay.thirtySeconds.summary == "문제 자세가 1분 30초 안에 30초 쌓이면 알려요.")
+        #expect(AlertDelay.oneMinute.summary == "문제 자세가 3분 안에 1분 쌓이면 알려요.")
+        #expect(AlertDelay.fiveMinutes.summary == "문제 자세가 15분 안에 5분 쌓이면 알려요.")
+    }
 }

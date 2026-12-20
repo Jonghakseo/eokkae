@@ -37,6 +37,20 @@ public enum AlertDelay: String, CaseIterable, Codable {
         }
     }
 
+    /// When the alert comes, in a sentence: the bad time, and the window it has to add up in.
+    public var summary: String {
+        guard let schedule else { return "자세 알림을 보내지 않아요." }
+        return "문제 자세가 \(Self.text(schedule.window)) 안에 \(Self.text(schedule.badTime)) 쌓이면 알려요."
+    }
+
+    private static func text(_ duration: TimeInterval) -> String {
+        let seconds = Int(duration.rounded())
+        let minutes = seconds / 60
+        let rest = seconds % 60
+        if minutes == 0 { return "\(rest)초" }
+        return rest == 0 ? "\(minutes)분" : "\(minutes)분 \(rest)초"
+    }
+
     public var title: String {
         switch self {
         case .off: "끄기"
