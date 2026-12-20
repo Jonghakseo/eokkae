@@ -16,6 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #endif
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if !APP_STORE
+        // Sparkle cannot update a copy run from the DMG or a translocated one, so that copy relaunches from the
+        // Applications folder first.
+        if AppMover.relaunchFromApplicationsIfNeeded() { return }
+        #endif
         let settingsStore = SettingsStore.forCurrentRun()
         let historyStore = FileHistoryStore(directory: FileHistoryStore.defaultDirectory())
         let monitor = PostureMonitor(settingsStore: settingsStore, recorder: PostureRecorder(store: historyStore))
