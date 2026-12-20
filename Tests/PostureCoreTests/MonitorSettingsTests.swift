@@ -27,6 +27,7 @@ struct MonitorSettingsTests {
         var settings = MonitorSettings(sensitivity: .high, alertDelay: .fiveMinutes, cameraFraming: .landscape, alertSound: .glass, bannerSize: .small)
         settings.baseline = metrics
         settings.baselineLandmark = landmarks
+        settings.bannerShowsCamera = false
         let data = try JSONEncoder().encode(settings)
         let decoded = try JSONDecoder().decode(MonitorSettings.self, from: data)
         #expect(decoded == settings)
@@ -41,6 +42,7 @@ struct MonitorSettingsTests {
         #expect(decoded.alertDelay == .oneMinute)
         #expect(decoded.alertSound == MonitorSettings.defaultAlertSound)
         #expect(decoded.bannerSize == MonitorSettings.defaultBannerSize)
+        #expect(decoded.bannerShowsCamera)
     }
 
     @Test func keepsOneBaselinePosePerCameraView() {

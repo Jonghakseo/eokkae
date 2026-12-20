@@ -26,8 +26,8 @@ final class AppWindowModel {
 
     /// A picture in place of the live camera. The app never sets it; it lets the window be drawn off screen.
     @ObservationIgnored var cameraStill: CGImage?
-    /// Runs after the banner size changed, so the banner can resize or show a sample.
-    @ObservationIgnored var onBannerSizeChange: (() -> Void)?
+    /// Runs after a choice changed how the alert banner looks, so the banner can follow or show a sample.
+    @ObservationIgnored var onBannerChange: (() -> Void)?
 
     @ObservationIgnored private let monitor: PostureMonitor
     @ObservationIgnored private var isWindowVisible = false
@@ -156,7 +156,12 @@ final class AppWindowModel {
 
     func select(_ size: BannerSize) {
         monitor.setBannerSize(size)
-        onBannerSizeChange?()
+        onBannerChange?()
+    }
+
+    func setBannerShowsCamera(_ showsCamera: Bool) {
+        monitor.setBannerShowsCamera(showsCamera)
+        onBannerChange?()
     }
 
     func select(_ framing: CameraFraming) {

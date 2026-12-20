@@ -30,12 +30,17 @@ struct AppWindowModelTests {
         #expect(store.load() == model.settings)
     }
 
-    @Test func pickingABannerSizeAsksTheBannerToShowIt() throws {
-        let (model, _) = try Self.make()
+    @Test func changingHowTheBannerLooksAsksTheBannerToShowIt() throws {
+        let (model, store) = try Self.make()
         var asked = 0
-        model.onBannerSizeChange = { asked += 1 }
+        model.onBannerChange = { asked += 1 }
         model.select(BannerSize.small)
         #expect(asked == 1)
+        #expect(model.settings.bannerShowsCamera)
+        model.setBannerShowsCamera(false)
+        #expect(asked == 2)
+        #expect(!model.settings.bannerShowsCamera)
+        #expect(!store.load().bannerShowsCamera)
     }
 
     @Test func theSwitchIsOffOnlyWhenNothingIsWatching() throws {

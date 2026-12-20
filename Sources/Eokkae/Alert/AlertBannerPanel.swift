@@ -59,7 +59,6 @@ final class AlertBannerPanel {
         icon.isHidden = showsCamera
         camera.isHidden = !showsCamera
         updateTextWidths()
-        if !showsCamera { setAdvice([]) }
     }
 
     /// Switches to another banner size; a banner on screen changes size at once.

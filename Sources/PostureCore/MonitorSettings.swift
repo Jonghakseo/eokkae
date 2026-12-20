@@ -6,11 +6,14 @@ public struct MonitorSettings: Codable, Equatable {
     public static let defaultCameraFraming = CameraFraming.portrait
     public static let defaultAlertSound = AlertSound.funk
     public static let defaultBannerSize = BannerSize.medium
+    public static let defaultBannerShowsCamera = true
 
     public var sensitivity: Sensitivity
     public var alertDelay: AlertDelay
     public var alertSound: AlertSound
     public var bannerSize: BannerSize
+    /// Whether a posture alert's banner carries the live camera picture; without it the banner shows a posture icon.
+    public var bannerShowsCamera = defaultBannerShowsCamera
     public var cameraFraming: CameraFraming
     public var baselines: [CameraFraming: PostureMetrics]
     /// The pose saved at calibration, drawn as a ghost on the alert. Missing for calibrations made before it existed.
@@ -39,6 +42,7 @@ public struct MonitorSettings: Codable, Equatable {
         case alertDelay
         case alertSound
         case bannerSize
+        case bannerShowsCamera
         case cameraFraming
         case baselines
         case baselineLandmarks
@@ -51,6 +55,7 @@ public struct MonitorSettings: Codable, Equatable {
         alertDelay = try container.decodeIfPresent(AlertDelay.self, forKey: .alertDelay) ?? Self.defaultAlertDelay
         alertSound = try container.decodeIfPresent(AlertSound.self, forKey: .alertSound) ?? Self.defaultAlertSound
         bannerSize = try container.decodeIfPresent(BannerSize.self, forKey: .bannerSize) ?? Self.defaultBannerSize
+        bannerShowsCamera = try container.decodeIfPresent(Bool.self, forKey: .bannerShowsCamera) ?? Self.defaultBannerShowsCamera
         cameraFraming = try container.decodeIfPresent(CameraFraming.self, forKey: .cameraFraming) ?? Self.defaultCameraFraming
         baselines = try container.decodeIfPresent([CameraFraming: PostureMetrics].self, forKey: .baselines) ?? [:]
         baselineLandmarks = try container.decodeIfPresent([CameraFraming: BodyLandmarks].self, forKey: .baselineLandmarks) ?? [:]
@@ -68,6 +73,7 @@ public struct MonitorSettings: Codable, Equatable {
         try container.encode(alertDelay, forKey: .alertDelay)
         try container.encode(alertSound, forKey: .alertSound)
         try container.encode(bannerSize, forKey: .bannerSize)
+        try container.encode(bannerShowsCamera, forKey: .bannerShowsCamera)
         try container.encode(cameraFraming, forKey: .cameraFraming)
         try container.encode(baselines, forKey: .baselines)
         try container.encode(baselineLandmarks, forKey: .baselineLandmarks)

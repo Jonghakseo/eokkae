@@ -26,13 +26,21 @@ struct AlertsPane: View {
                 }
                 .padding(12)
             }
-            SettingsGroup(title: "경고 배너", note: "고르면 3초 동안 미리 보여 줘요") {
+            SettingsGroup(title: "경고 배너", note: "바꾸면 3초 동안 미리 보여 줘요") {
                 HStack(spacing: 12) {
                     ForEach(BannerSize.allCases, id: \.self) { size in
-                        BannerSizeOption(size: size, isSelected: size == model.settings.bannerSize) { model.select(size) }
+                        BannerSizeOption(size: size, isSelected: size == model.settings.bannerSize, showsCamera: model.settings.bannerShowsCamera) {
+                            model.select(size)
+                        }
                     }
                 }
                 .padding(12)
+                Divider().padding(.leading, AppWindowLayout.cardPadding)
+                SettingsRow(title: "카메라 화면 보여 주기", caption: "끄면 자세 경고에 카메라 화면 대신 자세 아이콘이 나와요.", isLast: true) {
+                    Toggle("카메라 화면 보여 주기", isOn: Binding(get: { model.settings.bannerShowsCamera }, set: model.setBannerShowsCamera))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
             }
         }
     }
@@ -81,6 +89,8 @@ struct BannerSizeOption: View {
 
     let size: BannerSize
     let isSelected: Bool
+    /// The thumbnail's banner carries the camera picture, or the posture icon in its place.
+    let showsCamera: Bool
     let onPress: () -> Void
 
     var body: some View {
@@ -114,8 +124,12 @@ struct BannerSizeOption: View {
 
     private var banner: some View {
         HStack(spacing: 5 * scale) {
-            RoundedRectangle(cornerRadius: 2 * scale).fill(.white.opacity(0.9))
-                .frame(width: 15 * scale, height: 20 * scale)
+            if showsCamera {
+                RoundedRectangle(cornerRadius: 2 * scale).fill(.white.opacity(0.9))
+                    .frame(width: 15 * scale, height: 20 * scale)
+            } else {
+                PostureGlyph(pose: .turtle, color: .white, size: 13 * scale)
+            }
             VStack(alignment: .leading, spacing: 3 * scale) {
                 Capsule().fill(.white).frame(width: 56 * scale, height: 3.5 * scale)
                 Capsule().fill(.white.opacity(0.75)).frame(width: 40 * scale, height: 2.5 * scale)

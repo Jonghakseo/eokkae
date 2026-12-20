@@ -7,7 +7,7 @@ final class AlertBannerController {
     static let previewArgument = "--preview-alert"
     private static let previewAlert = MonitorAlert.posture([.headForward])
     private static let praiseDuration: TimeInterval = 2.5
-    private static let sizeSampleDuration: TimeInterval = 3
+    private static let sampleDuration: TimeInterval = 3
     private static let praiseSound = AlertSound.glass
     private static let goodPostureAdvice = "지금 자세 좋아요 · 이대로 유지하세요"
 
@@ -15,8 +15,8 @@ final class AlertBannerController {
         case off
         case alert
         case praise
-        /// The banner at a newly picked size, with the live camera.
-        case sizeSample
+        /// The banner as the settings just changed make it look.
+        case sample
     }
 
     private let monitor: PostureMonitor
@@ -27,7 +27,7 @@ final class AlertBannerController {
     private var previewTimer: Timer?
     private var previewGhost: BodyLandmarks?
     private var praiseTimer: Timer?
-    private var isWatchingCamera = false
+    private var isFollowingFrames = false
 
     init(monitor: PostureMonitor) {
         self.monitor = monitor
@@ -50,38 +50,43 @@ final class AlertBannerController {
         update()
     }
 
-    /// Applies the banner size from the settings. A banner on screen changes size at once; with none showing,
-    /// a sample shows for a moment so the user sees the size they picked.
-    func applyBannerSize() {
-        let size = monitor.settings.bannerSize
-        panel.apply(size.metrics)
+    /// Applies how the banner looks from the settings: its size, and whether it carries the camera picture.
+    /// A banner on screen changes at once; with none showing, a sample shows for a moment so the user sees
+    /// what they picked.
+    func applyBannerSettings() {
+        panel.apply(monitor.settings.bannerSize.metrics)
         switch preview {
-        case .sizeSample: showSizeSample(size)
-        case .off where state.display == .hidden: showSizeSample(size)
-        default: break
+        case .sample: showSample()
+        case .off where state.display == .hidden: showSample()
+        default: present(state.display)
         }
     }
 
-    private func showSizeSample(_ size: BannerSize) {
-        preview = .sizeSample
-        panel.show(.sizeSample(size), showsCamera: true)
-        startCamera()
+    private func showSample() {
+        preview = .sample
+        panel.show(.sample(monitor.settings.bannerSize), showsCamera: showsCamera)
+        followFrames()
         previewTimer?.invalidate()
-        previewTimer = Timer.scheduledInCommonModes(withTimeInterval: Self.sizeSampleDuration, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.finishSizeSample() }
+        previewTimer = Timer.scheduledInCommonModes(withTimeInterval: Self.sampleDuration, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finishSample() }
         }
     }
 
-    private func finishSizeSample() {
+    private func finishSample() {
         previewTimer = nil
-        guard preview == .sizeSample else { return }
+        guard preview == .sample else { return }
         preview = .off
         previewGhost = nil
         panel.fadeOut { [weak self] in
             guard let self else { return }
-            if state.display == .hidden { stopCamera() }
+            if state.display == .hidden { stopFollowingFrames() }
             update()
         }
+    }
+
+    /// The user's choice: the camera picture on the banner, or the posture icon in its place.
+    private var showsCamera: Bool {
+        monitor.settings.bannerShowsCamera
     }
 
     private var postureIsGood: Bool {
@@ -95,8 +100,8 @@ final class AlertBannerController {
         case .alert: apply { $0.update(alert: Self.previewAlert, postureIsGood: false) }
         // The real posture must not cut the sample praise short.
         case .praise: break
-        case .sizeSample:
-            // A real alert takes over from the size sample at once.
+        case .sample:
+            // A real alert takes over from the sample at once.
             guard snapshot?.alert != nil else { return }
             stopPreview()
             apply { $0.update(alert: snapshot?.alert, postureIsGood: postureIsGood) }
@@ -107,29 +112,36 @@ final class AlertBannerController {
         let previous = state.display
         change(&state)
         guard state.display != previous else { return }
-        switch state.display {
-        case .hidden:
-            cancelPraise()
-            stopCamera()
-            panel.hide()
-        case .alert(let alert):
-            cancelPraise()
-            let showsCamera = if case .posture = alert { true } else { false }
-            panel.show(AlertText.text(for: alert), showsCamera: showsCamera)
-            if showsCamera {
-                startCamera()
-            } else {
-                stopCamera()
-            }
-        case .praise:
+        if state.display == .praise {
             startPraise(playsSound: playsSound)
+        } else {
+            cancelPraise()
+            present(state.display)
+        }
+    }
+
+    /// Puts what `display` says on screen, with the camera picture or without it as the settings say.
+    /// A posture alert follows the live frames either way, for the line that says what to fix.
+    private func present(_ display: AlertBannerDisplay) {
+        switch display {
+        case .hidden:
+            stopFollowingFrames()
+            panel.hide()
+        case .alert(.posture(let issues)):
+            panel.show(AlertText.text(for: .posture(issues)), showsCamera: showsCamera)
+            followFrames()
+        case .alert(let alert):
+            panel.show(AlertText.text(for: alert), showsCamera: false)
+            stopFollowingFrames()
+        case .praise:
+            panel.show(.praise, showsCamera: showsCamera, tint: .good)
+            panel.setAdvice([])
+            followFrames()
         }
     }
 
     private func startPraise(playsSound: Bool) {
-        panel.show(.praise, showsCamera: true, tint: .good)
-        panel.setAdvice([])
-        startCamera()
+        present(.praise)
         if playsSound, monitor.settings.alertSound != .off {
             SoundAlertController.play(Self.praiseSound)
         }
@@ -146,7 +158,7 @@ final class AlertBannerController {
         preview = .off
         previewGhost = nil
         panel.fadeOut { [weak self] in
-            self?.stopCamera()
+            self?.stopFollowingFrames()
             // Catches up with an alert that started while the sample praise ignored the real posture.
             self?.update()
         }
@@ -157,17 +169,20 @@ final class AlertBannerController {
         praiseTimer = nil
     }
 
-    private func startCamera() {
-        guard !isWatchingCamera else { return }
-        isWatchingCamera = true
-        attachPreviewIfNeeded()
-        monitor.setFrameAnalysisHandler({ [weak self] analysis in self?.render(analysis) }, for: .alertBanner)
-        monitor.setPreviewing(true, for: .alertBanner)
+    /// Follows the analysed frames for the advice line. With the camera picture on the banner, the camera also
+    /// runs at preview speed and its picture is attached; without it the camera keeps its usual pace.
+    private func followFrames() {
+        if !isFollowingFrames {
+            isFollowingFrames = true
+            monitor.setFrameAnalysisHandler({ [weak self] analysis in self?.render(analysis) }, for: .alertBanner)
+        }
+        if showsCamera { attachPreviewIfNeeded() }
+        monitor.setPreviewing(showsCamera, for: .alertBanner)
     }
 
-    private func stopCamera() {
-        guard isWatchingCamera else { return }
-        isWatchingCamera = false
+    private func stopFollowingFrames() {
+        guard isFollowingFrames else { return }
+        isFollowingFrames = false
         monitor.setPreviewing(false, for: .alertBanner)
         monitor.setFrameAnalysisHandler(nil, for: .alertBanner)
         panel.camera.clear()
@@ -180,11 +195,12 @@ final class AlertBannerController {
     }
 
     private func render(_ analysis: FrameAnalysis) {
-        attachPreviewIfNeeded()
         let isPraising = state.display == .praise
+        panel.setAdvice(isPraising ? [] : adviceLines(for: analysis))
+        guard showsCamera else { return }
+        attachPreviewIfNeeded()
         let resized = panel.camera.fit(to: analysis.frameSize)
         panel.camera.render(analysis, baseline: ghost(for: analysis), forceGood: isPraising)
-        panel.setAdvice(isPraising ? [] : adviceLines(for: analysis))
         if resized { panel.refit() }
     }
 
@@ -220,10 +236,10 @@ final class AlertBannerController {
     }
 
     private func clicked() {
-        if preview == .sizeSample {
+        if preview == .sample {
             stopPreview()
             panel.hide()
-            stopCamera()
+            stopFollowingFrames()
             return
         }
         stopPreview()
