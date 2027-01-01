@@ -14,6 +14,9 @@ final class AppWindowModel {
     private(set) var settings = MonitorSettings()
     /// The latest analysed frame while the "지금 자세" pane is on screen, nil otherwise.
     private(set) var analysis: FrameAnalysis?
+    /// Whether the camera picture shows clearly. It starts blurred every time the picture comes on screen, so opening
+    /// the window never puts the user's face up by surprise.
+    private(set) var isCameraRevealed = false
     private(set) var launchesAtLogin = false
     #if !APP_STORE
     /// A new version a scheduled check found, waiting for the user.
@@ -118,7 +121,10 @@ final class AppWindowModel {
         isUsingCamera = use
         monitor.setFrameAnalysisHandler(use ? { [weak self] in self?.show($0) } : nil, for: .appWindow)
         monitor.setPreviewing(use, for: .appWindow)
-        if !use { analysis = nil }
+        if !use {
+            analysis = nil
+            isCameraRevealed = false
+        }
     }
 
     private func readSystemSettings() {
@@ -138,8 +144,40 @@ final class AppWindowModel {
         if watching { monitor.start() } else { monitor.pause() }
     }
 
+    func setCameraRevealed(_ revealed: Bool) {
+        isCameraRevealed = revealed
+    }
+
     func calibrate() {
         monitor.calibrate()
+    }
+
+    /// Calibrates now and keeps the result as a new preset, which is selected once it is measured.
+    func addPreset(named name: String) {
+        guard let name = PosturePresets.cleanName(name) else { return }
+        monitor.calibrate(asNewPreset: name)
+    }
+
+    func selectPreset(_ id: UUID) {
+        monitor.selectPreset(id)
+    }
+
+    func renamePreset(_ id: UUID, to name: String) {
+        monitor.renamePreset(id, to: name)
+    }
+
+    func removePreset(_ id: UUID) {
+        monitor.removePreset(id)
+    }
+
+    /// Not during a calibration, whose result goes to the preset it was started for.
+    var canChangePresets: Bool {
+        snapshot.phase != .calibrating && !snapshot.isCalibrationPending
+    }
+
+    /// A new preset is measured right away, so it needs the camera on and the person in the picture.
+    var canAddPreset: Bool {
+        canChangePresets && snapshot.isCameraOn && snapshot.phase != .personNotVisible
     }
 
     func select(_ sensitivity: Sensitivity) {

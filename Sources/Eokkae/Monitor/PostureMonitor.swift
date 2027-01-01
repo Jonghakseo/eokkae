@@ -34,6 +34,8 @@ final class PostureMonitor {
     private var sustained = SustainedIssueDetector(onsetDelay: MonitorTiming.Detection.onsetDelay, releaseDelay: MonitorTiming.Detection.releaseDelay)
     private var calibrator = MetricsCalibrator(duration: MonitorTiming.Camera.calibrationDuration)
     private var deferredCalibration = DeferredCalibration()
+    /// The name of the preset the calibration under way makes, nil when it replaces the selected one.
+    private var newPresetName: String?
     /// Another app runs the camera in a format of its choosing, so posture is not judged until it is done.
     private var isCameraShared = false
     private var alerts: AlertCenter
@@ -110,10 +112,10 @@ final class PostureMonitor {
             if deferredCalibration.cameraStarted() { calibrator.start(at: now) }
             publish(phase: .personNotVisible)
         case .failure(CameraFrameSource.CameraError.accessDenied):
-            deferredCalibration.cancel()
+            cancelCalibration()
             publish(phase: .cameraPermissionDenied)
         case .failure:
-            deferredCalibration.cancel()
+            cancelCalibration()
             publish(phase: .cameraUnavailable)
         }
     }
@@ -123,8 +125,7 @@ final class PostureMonitor {
         startTask = nil
         camera.stop()
         isRunning = false
-        calibrator.cancel()
-        deferredCalibration.cancel()
+        cancelCalibration()
         resetTrackers()
         isCameraShared = false
         recorder.flush()
@@ -148,7 +149,9 @@ final class PostureMonitor {
 
     /// Before the camera runs (e.g. while the permission prompt is up) the calibration waits for it,
     /// so the five seconds are not spent on a camera that shows nothing yet.
-    func calibrate() {
+    /// The result replaces the selected preset, or with a name becomes a new one once it is measured.
+    func calibrate(asNewPreset name: String? = nil) {
+        newPresetName = name
         // While another app has the camera the baseline would be measured in its format: wait until it is done.
         if deferredCalibration.request(cameraIsRunning: isRunning && !isCameraShared) {
             calibrator.start(at: now)
@@ -156,6 +159,34 @@ final class PostureMonitor {
         }
         start()
         publish(phase: snapshot.phase)
+    }
+
+    private func cancelCalibration() {
+        calibrator.cancel()
+        deferredCalibration.cancel()
+        newPresetName = nil
+    }
+
+    func selectPreset(_ id: UUID) {
+        updatePresets { $0.select(id) }
+    }
+
+    func renamePreset(_ id: UUID, to name: String) {
+        updatePresets { $0.rename(id, to: name) }
+    }
+
+    func removePreset(_ id: UUID) {
+        updatePresets { $0.remove(id) }
+    }
+
+    /// When another preset takes over, what was seen against the old one no longer counts.
+    private func updatePresets(_ change: (inout PosturePresets) -> Void) {
+        let previous = settings.presets.selected?.id
+        change(&settings.presets)
+        guard settings.presets.selected?.id != previous else { return }
+        alerts.resetPosture()
+        if case .posture = snapshot.alert { snapshot.alert = nil }
+        resetJudgement()
     }
 
     func setSensitivity(_ sensitivity: Sensitivity) {
@@ -337,8 +368,8 @@ final class PostureMonitor {
 
     private func finishCalibration(with detection: FrameDetection, at time: TimeInterval) -> Bool {
         guard let result = calibrator.add(detection.metrics, landmarks: detection.landmarks, at: time) else { return false }
-        settings.baseline = result.metrics
-        settings.baselineLandmark = result.landmarks
+        settings.presets.save(result, asNew: newPresetName)
+        newPresetName = nil
         sustained.reset()
         return true
     }

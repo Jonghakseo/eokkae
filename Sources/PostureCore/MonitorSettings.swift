@@ -15,15 +15,12 @@ public struct MonitorSettings: Codable, Equatable {
     /// Whether a posture alert's banner carries the live camera picture; without it the banner shows a posture icon.
     public var bannerShowsCamera = defaultBannerShowsCamera
     public var cameraFraming: CameraFraming
-    public var baselines: [CameraFraming: PostureMetrics]
-    /// The pose saved at calibration, drawn as a ghost behind the current one (in the window and on the alert).
-    /// Missing for calibrations made before it existed.
-    public var baselineLandmarks: [CameraFraming: BodyLandmarks]
+    /// Each camera view measures differently, so each has its own calibrations.
+    private var presetsByFraming: [CameraFraming: PosturePresets] = [:]
 
     public init(
         sensitivity: Sensitivity = defaultSensitivity,
         alertDelay: AlertDelay = defaultAlertDelay,
-        baseline: PostureMetrics? = nil,
         cameraFraming: CameraFraming = defaultCameraFraming,
         alertSound: AlertSound = defaultAlertSound,
         bannerSize: BannerSize = defaultBannerSize
@@ -33,9 +30,6 @@ public struct MonitorSettings: Codable, Equatable {
         self.alertSound = alertSound
         self.bannerSize = bannerSize
         self.cameraFraming = cameraFraming
-        baselines = [:]
-        baselines[cameraFraming] = baseline
-        baselineLandmarks = [:]
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -45,8 +39,10 @@ public struct MonitorSettings: Codable, Equatable {
         case bannerSize
         case bannerShowsCamera
         case cameraFraming
-        case baselines
-        case baselineLandmarks
+        case presets
+        // Before presets there was one calibration per camera view, and before that a single one.
+        case legacyBaselines = "baselines"
+        case legacyBaselineLandmarks = "baselineLandmarks"
         case legacyBaseline = "baseline"
     }
 
@@ -58,14 +54,23 @@ public struct MonitorSettings: Codable, Equatable {
         bannerSize = try container.decodeIfPresent(BannerSize.self, forKey: .bannerSize) ?? Self.defaultBannerSize
         bannerShowsCamera = try container.decodeIfPresent(Bool.self, forKey: .bannerShowsCamera) ?? Self.defaultBannerShowsCamera
         cameraFraming = try container.decodeIfPresent(CameraFraming.self, forKey: .cameraFraming) ?? Self.defaultCameraFraming
-        baselines = try container.decodeIfPresent([CameraFraming: PostureMetrics].self, forKey: .baselines) ?? [:]
-        baselineLandmarks = try container.decodeIfPresent([CameraFraming: BodyLandmarks].self, forKey: .baselineLandmarks) ?? [:]
-        try mergeLegacyBaseline(from: container)
+        if let saved = try container.decodeIfPresent([CameraFraming: PosturePresets].self, forKey: .presets) {
+            presetsByFraming = saved
+        } else {
+            try adoptLegacyBaselines(from: container)
+        }
     }
 
-    private mutating func mergeLegacyBaseline(from container: KeyedDecodingContainer<CodingKeys>) throws {
-        guard let legacy = try container.decodeIfPresent(PostureMetrics.self, forKey: .legacyBaseline) else { return }
-        baselines[cameraFraming] = legacy
+    /// A calibration saved before presets becomes the first preset of its camera view.
+    private mutating func adoptLegacyBaselines(from container: KeyedDecodingContainer<CodingKeys>) throws {
+        var baselines = try container.decodeIfPresent([CameraFraming: PostureMetrics].self, forKey: .legacyBaselines) ?? [:]
+        let landmarks = try container.decodeIfPresent([CameraFraming: BodyLandmarks].self, forKey: .legacyBaselineLandmarks) ?? [:]
+        if let single = try container.decodeIfPresent(PostureMetrics.self, forKey: .legacyBaseline) {
+            baselines[cameraFraming] = single
+        }
+        for (framing, metrics) in baselines {
+            presetsByFraming[framing, default: PosturePresets()].save(CalibrationResult(metrics: metrics, landmarks: landmarks[framing]))
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -76,19 +81,18 @@ public struct MonitorSettings: Codable, Equatable {
         try container.encode(bannerSize, forKey: .bannerSize)
         try container.encode(bannerShowsCamera, forKey: .bannerShowsCamera)
         try container.encode(cameraFraming, forKey: .cameraFraming)
-        try container.encode(baselines, forKey: .baselines)
-        try container.encode(baselineLandmarks, forKey: .baselineLandmarks)
+        try container.encode(presetsByFraming, forKey: .presets)
     }
 
-    public var baseline: PostureMetrics? {
-        get { baselines[cameraFraming] }
-        set { baselines[cameraFraming] = newValue }
+    /// The calibrations of the current camera view.
+    public var presets: PosturePresets {
+        get { presetsByFraming[cameraFraming] ?? PosturePresets() }
+        set { presetsByFraming[cameraFraming] = newValue }
     }
 
-    public var baselineLandmark: BodyLandmarks? {
-        get { baselineLandmarks[cameraFraming] }
-        set { baselineLandmarks[cameraFraming] = newValue }
-    }
+    public var baseline: PostureMetrics? { presets.selected?.metrics }
+
+    public var baselineLandmark: BodyLandmarks? { presets.selected?.landmarks }
 
     public var isCalibrated: Bool {
         baseline != nil

@@ -10,7 +10,9 @@ struct NowPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PaneTitle(title: AppPane.now.title)
+            PaneTitle(title: AppPane.now.title) {
+                if model.settings.isCalibrated { PresetMenu(model: model) }
+            }
             NowStatusBanner(status: NowStatus(snapshot: model.snapshot, analysis: model.analysis), sittingMinutes: sittingMinutes)
             if cameraShape.isPortrait {
                 HStack(alignment: .top, spacing: AppWindowLayout.sectionSpacing) {
@@ -48,9 +50,10 @@ struct NowPane: View {
         }
     }
 
-    /// What the drawing over the picture means. A baseline saved before poses were kept has no pose to draw.
+    /// What the blur or the drawing over the picture means. A baseline saved before poses were kept has no pose to draw.
     private var cameraCaption: String {
         guard model.snapshot.isCalibrated else { return "카메라를 옮기면 다시 보정해 주세요." }
+        guard model.isCameraRevealed else { return "화면을 가려도 자세는 계속 살펴봐요." }
         return model.settings.baselineLandmark == nil
             ? "점과 선은 지금 자세예요. 다시 보정하면 기준 자세도 흰 점선으로 보여요."
             : "점과 선은 지금 자세, 흰 점선은 기준 자세예요."

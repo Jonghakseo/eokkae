@@ -16,17 +16,19 @@ struct MonitorSettingsTests {
 
     @Test func keepsOneBaselinePerCameraView() {
         var settings = MonitorSettings(cameraFraming: .portrait)
-        settings.baseline = metrics
+        settings.presets.save(CalibrationResult(metrics: metrics, landmarks: landmarks))
         settings.cameraFraming = .landscape
         #expect(settings.baseline == nil)
+        #expect(settings.baselineLandmark == nil)
         settings.cameraFraming = .portrait
         #expect(settings.baseline == metrics)
+        #expect(settings.baselineLandmark == landmarks)
     }
 
     @Test func roundTripsThroughJSON() throws {
         var settings = MonitorSettings(sensitivity: .high, alertDelay: .fiveMinutes, cameraFraming: .landscape, alertSound: .glass, bannerSize: .small)
-        settings.baseline = metrics
-        settings.baselineLandmark = landmarks
+        settings.presets.save(CalibrationResult(metrics: metrics, landmarks: landmarks))
+        settings.presets.save(CalibrationResult(metrics: metrics, landmarks: nil), asNew: "회사")
         settings.bannerShowsCamera = false
         let data = try JSONEncoder().encode(settings)
         let decoded = try JSONDecoder().decode(MonitorSettings.self, from: data)
@@ -45,13 +47,13 @@ struct MonitorSettingsTests {
         #expect(decoded.bannerShowsCamera)
     }
 
-    @Test func keepsOneBaselinePosePerCameraView() {
-        var settings = MonitorSettings(cameraFraming: .portrait)
-        settings.baselineLandmark = landmarks
-        settings.cameraFraming = .landscape
-        #expect(settings.baselineLandmark == nil)
-        settings.cameraFraming = .portrait
-        #expect(settings.baselineLandmark == landmarks)
+    @Test func aCalibrationSavedBeforePresetsBecomesTheFirstPreset() throws {
+        let pose = String(decoding: try JSONEncoder().encode(landmarks), as: UTF8.self)
+        let saved = Data(#"{"sensitivity":"medium","cameraFraming":"landscape","baselines":["landscape",{"shoulderTilt":0.01,"shoulderWidth":0.4}],"baselineLandmarks":["landscape",\#(pose)]}"#.utf8)
+        let decoded = try JSONDecoder().decode(MonitorSettings.self, from: saved)
+        #expect(decoded.presets.all.map(\.name) == [PosturePresets.firstName])
+        #expect(decoded.baseline == metrics)
+        #expect(decoded.baselineLandmark == landmarks)
     }
 
     @Test func decodesSettingsSavedBeforeBaselinePoses() throws {
@@ -59,7 +61,6 @@ struct MonitorSettingsTests {
         let decoded = try JSONDecoder().decode(MonitorSettings.self, from: saved)
         #expect(decoded.baseline == metrics)
         #expect(decoded.isCalibrated)
-        #expect(decoded.baselineLandmarks.isEmpty)
         #expect(decoded.baselineLandmark == nil)
         #expect(decoded.bannerSize == .medium)
     }

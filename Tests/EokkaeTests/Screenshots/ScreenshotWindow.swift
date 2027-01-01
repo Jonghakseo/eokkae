@@ -16,6 +16,7 @@ enum ScreenshotWindow {
         var pane: AppPane
         var pose: VirtualCameraFrame.Pose = .upright
         var sittingMinutes = 42
+        var isCameraRevealed = true
     }
 
     /// The model the app builds, on a monitor that never starts its camera and settings kept apart from the user's.
@@ -25,14 +26,15 @@ enum ScreenshotWindow {
 
         let frame = try ScreenshotBanners.frame(scene.pose)
         var settings = MonitorSettings()
-        settings.baseline = try require(PostureMetrics(landmarks: ScreenshotBanners.baseline))
-        settings.baselineLandmark = ScreenshotBanners.baseline
+        let metrics = try require(PostureMetrics(landmarks: ScreenshotBanners.baseline))
+        settings.presets.save(CalibrationResult(metrics: metrics, landmarks: ScreenshotBanners.baseline))
         model.show(settings)
         let issues = frame.analysis.instantIssues
         model.show(MonitorSnapshot(phase: .posture(sustained: issues, instant: issues), isCalibrated: true, sittingMinutes: scene.sittingMinutes))
         model.show(frame.analysis)
         model.cameraStill = frame.image
         model.open(scene.pane)
+        model.setCameraRevealed(scene.isCameraRevealed)
         model.today.load(now: ScreenshotStats.now)
         model.stats.load(now: ScreenshotStats.now)
         return model

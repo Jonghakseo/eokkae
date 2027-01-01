@@ -35,7 +35,14 @@ struct CameraCard: View {
             }
         }
 
+        /// Whether there is a picture under it.
+        var showsPicture: Bool {
+            if case .off = self { false } else { true }
+        }
     }
+
+    /// Room for a request's text and button over the lower part of the picture.
+    private static let promptHeight: CGFloat = 130
 
     let model: AppWindowModel
     let shape: CameraShape
@@ -49,7 +56,18 @@ struct CameraCard: View {
         let notice = Notice(snapshot: model.snapshot)
         let outline = RoundedRectangle(cornerRadius: 14, style: .continuous)
         CameraFeed(model: model, analysis: model.analysis, baseline: model.baselinePose)
+            .overlay {
+                if !model.isCameraRevealed { Rectangle().fill(.ultraThinMaterial).colorScheme(.dark) }
+            }
             .overlay { overlay(for: notice) }
+            .overlay {
+                if notice.showsPicture, !model.isCameraRevealed {
+                    revealButton.padding(.bottom, notice == .none ? 0 : Self.promptHeight)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if notice.showsPicture, model.isCameraRevealed { hideButton }
+            }
             .overlay(alignment: .topLeading) {
                 if model.snapshot.isCameraOn { liveBadge }
             }
@@ -57,6 +75,25 @@ struct CameraCard: View {
             .background(Color.black)
             .clipShape(outline)
             .overlay(outline.strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
+    }
+
+    private var revealButton: some View {
+        Button { model.setCameraRevealed(true) } label: {
+            Label("보기", systemImage: "eye").font(.system(size: 13, weight: .semibold))
+        }
+        .buttonStyle(CameraPillButtonStyle())
+        .help("카메라 화면을 또렷하게 보여요")
+        .accessibilityLabel("카메라 화면 보기")
+    }
+
+    private var hideButton: some View {
+        Button { model.setCameraRevealed(false) } label: {
+            Label("가리기", systemImage: "eye.slash").font(.system(size: 11, weight: .semibold))
+        }
+        .buttonStyle(CameraPillButtonStyle(height: 22))
+        .help("카메라 화면을 흐리게 가려요")
+        .accessibilityLabel("카메라 화면 가리기")
+        .padding(10)
     }
 
     @ViewBuilder
@@ -132,20 +169,23 @@ struct CameraCard: View {
 
 /// A dark translucent capsule that reads over any camera picture.
 private struct CameraPillButtonStyle: ButtonStyle {
+    var height: CGFloat = 28
+
     func makeBody(configuration: Configuration) -> some View {
-        Pill(configuration: configuration)
+        Pill(configuration: configuration, height: height)
     }
 
     /// A view of its own, because only a view reads whether the button is enabled.
     private struct Pill: View {
         let configuration: Configuration
+        let height: CGFloat
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
-                .frame(height: 28)
+                .frame(height: height)
                 .background(Capsule().fill(.black.opacity(configuration.isPressed ? 0.7 : 0.5)))
                 .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.5))
                 .opacity(isEnabled ? 1 : 0.55)

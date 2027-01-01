@@ -65,7 +65,7 @@ struct AppWindowModelTests {
         let model = try Self.make().model
         let pose = BodyLandmarks(leftShoulder: CGPoint(x: 0.3, y: 0.4), rightShoulder: CGPoint(x: 0.7, y: 0.4))
         var settings = MonitorSettings()
-        settings.baselineLandmark = pose
+        settings.presets.save(CalibrationResult(metrics: PostureMetrics(shoulderTilt: 0, shoulderWidth: 0.4), landmarks: pose))
         model.show(settings)
         model.show(Self.watching)
         let frame = FrameAnalysis(frameSize: CGSize(width: 3, height: 4), landmarks: pose, deviations: nil, thresholds: .standard, instantIssues: [])
@@ -89,6 +89,65 @@ struct AppWindowModelTests {
         model.show(Self.frame)
         model.windowVisibilityChanged(false)
         #expect(model.analysis == nil)
+    }
+
+    @Test func theCameraPictureIsBlurredAgainEveryTimeItComesOnScreen() throws {
+        let model = try Self.make().model
+        #expect(!model.isCameraRevealed)
+        model.windowVisibilityChanged(true)
+        #expect(!model.isCameraRevealed)
+        model.setCameraRevealed(true)
+        #expect(model.isCameraRevealed)
+        model.windowVisibilityChanged(false)
+        model.windowVisibilityChanged(true)
+        #expect(!model.isCameraRevealed)
+        model.setCameraRevealed(true)
+        model.open(.stats)
+        model.open(.now)
+        #expect(!model.isCameraRevealed)
+    }
+
+    @Test func presetsChangedInTheWindowAreSaved() throws {
+        let suite = Self.defaultsSuite + ".presets"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = SettingsStore(defaults: defaults)
+        var settings = MonitorSettings()
+        settings.presets.save(CalibrationResult(metrics: PostureMetrics(shoulderTilt: 0, shoulderWidth: 0.4), landmarks: nil))
+        settings.presets.save(CalibrationResult(metrics: PostureMetrics(shoulderTilt: 0, shoulderWidth: 0.5), landmarks: nil), asNew: "회사")
+        store.save(settings)
+        let monitor = PostureMonitor(settingsStore: store, recorder: PostureRecorder(store: MemoryHistoryStore(records: [])))
+        #if APP_STORE
+        let model = AppWindowModel(monitor: monitor, history: MemoryHistoryStore(records: []))
+        #else
+        let model = AppWindowModel(monitor: monitor, history: MemoryHistoryStore(records: []), updates: UpdateController())
+        #endif
+        let first = try #require(model.settings.presets.all.first)
+        model.selectPreset(first.id)
+        model.renamePreset(first.id, to: "집")
+        #expect(store.load().presets.selected?.name == "집")
+        #expect(store.load().baseline?.shoulderWidth == 0.4)
+        model.removePreset(first.id)
+        #expect(store.load().presets.all.map(\.name) == ["회사"])
+        #expect(model.settings.baseline?.shoulderWidth == 0.5)
+    }
+
+    @Test func presetsWaitForACalibrationToEnd() throws {
+        let model = try Self.make().model
+        model.show(Self.watching)
+        #expect(model.canChangePresets)
+        #expect(model.canAddPreset)
+        // A new preset is measured at once: not with nobody in the picture, and not with the camera off.
+        for phase in [MonitorPhase.personNotVisible, .paused, .cameraUnavailable] {
+            model.show(MonitorSnapshot(phase: phase, isCalibrated: true))
+            #expect(model.canChangePresets)
+            #expect(!model.canAddPreset)
+        }
+        model.show(MonitorSnapshot(phase: .calibrating, isCalibrated: true))
+        #expect(!model.canChangePresets)
+        model.show(MonitorSnapshot(phase: .cameraShared, isCalibrated: true, isCalibrationPending: true))
+        #expect(!model.canChangePresets)
     }
 
     @Test func theLastFrameDoesNotOutliveTheCamera() throws {
