@@ -91,8 +91,8 @@ struct AppWindowModelTests {
         #expect(model.analysis == nil)
     }
 
-    @Test func theCameraPictureIsBlurredAgainEveryTimeItComesOnScreen() throws {
-        let model = try Self.make().model
+    @Test func theCameraPictureIsBlurredUntilAskedForAndTheChoiceStays() throws {
+        let (model, store) = try { let made = try Self.make(); return (made.model, made.store) }()
         #expect(!model.isCameraRevealed)
         model.windowVisibilityChanged(true)
         #expect(!model.isCameraRevealed)
@@ -100,11 +100,15 @@ struct AppWindowModelTests {
         #expect(model.isCameraRevealed)
         model.windowVisibilityChanged(false)
         model.windowVisibilityChanged(true)
-        #expect(!model.isCameraRevealed)
-        model.setCameraRevealed(true)
+        #expect(model.isCameraRevealed)
         model.open(.stats)
         model.open(.now)
+        #expect(model.isCameraRevealed)
+        // The next launch reads it back.
+        #expect(store.load().windowShowsCamera)
+        model.setCameraRevealed(false)
         #expect(!model.isCameraRevealed)
+        #expect(!store.load().windowShowsCamera)
     }
 
     @Test func presetsChangedInTheWindowAreSaved() throws {

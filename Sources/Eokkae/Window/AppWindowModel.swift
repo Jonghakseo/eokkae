@@ -14,9 +14,6 @@ final class AppWindowModel {
     private(set) var settings = MonitorSettings()
     /// The latest analysed frame while the "지금 자세" pane is on screen, nil otherwise.
     private(set) var analysis: FrameAnalysis?
-    /// Whether the camera picture shows clearly. It starts blurred every time the picture comes on screen, so opening
-    /// the window never puts the user's face up by surprise.
-    private(set) var isCameraRevealed = false
     private(set) var launchesAtLogin = false
     #if !APP_STORE
     /// A new version a scheduled check found, waiting for the user.
@@ -121,10 +118,7 @@ final class AppWindowModel {
         isUsingCamera = use
         monitor.setFrameAnalysisHandler(use ? { [weak self] in self?.show($0) } : nil, for: .appWindow)
         monitor.setPreviewing(use, for: .appWindow)
-        if !use {
-            analysis = nil
-            isCameraRevealed = false
-        }
+        if !use { analysis = nil }
     }
 
     private func readSystemSettings() {
@@ -144,8 +138,11 @@ final class AppWindowModel {
         if watching { monitor.start() } else { monitor.pause() }
     }
 
+    /// Whether the camera picture shows clearly instead of blurred. The choice is kept, also across launches.
+    var isCameraRevealed: Bool { settings.windowShowsCamera }
+
     func setCameraRevealed(_ revealed: Bool) {
-        isCameraRevealed = revealed
+        monitor.setWindowShowsCamera(revealed)
     }
 
     func calibrate() {

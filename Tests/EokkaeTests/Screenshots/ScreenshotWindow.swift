@@ -28,13 +28,13 @@ enum ScreenshotWindow {
         var settings = MonitorSettings()
         let metrics = try require(PostureMetrics(landmarks: ScreenshotBanners.baseline))
         settings.presets.save(CalibrationResult(metrics: metrics, landmarks: ScreenshotBanners.baseline))
+        settings.windowShowsCamera = scene.isCameraRevealed
         model.show(settings)
         let issues = frame.analysis.instantIssues
         model.show(MonitorSnapshot(phase: .posture(sustained: issues, instant: issues), isCalibrated: true, sittingMinutes: scene.sittingMinutes))
         model.show(frame.analysis)
         model.cameraStill = frame.image
         model.open(scene.pane)
-        model.setCameraRevealed(scene.isCameraRevealed)
         model.today.load(now: ScreenshotStats.now)
         model.stats.load(now: ScreenshotStats.now)
         return model

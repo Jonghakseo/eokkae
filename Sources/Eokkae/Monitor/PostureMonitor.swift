@@ -213,6 +213,10 @@ final class PostureMonitor {
         settings.bannerShowsCamera = showsCamera
     }
 
+    func setWindowShowsCamera(_ showsCamera: Bool) {
+        settings.windowShowsCamera = showsCamera
+    }
+
     func setCameraFraming(_ framing: CameraFraming) {
         guard framing != settings.cameraFraming else { return }
         settings.cameraFraming = framing

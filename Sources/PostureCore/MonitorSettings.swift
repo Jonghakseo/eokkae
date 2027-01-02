@@ -7,6 +7,7 @@ public struct MonitorSettings: Codable, Equatable {
     public static let defaultAlertSound = AlertSound.funk
     public static let defaultBannerSize = BannerSize.medium
     public static let defaultBannerShowsCamera = true
+    public static let defaultWindowShowsCamera = false
 
     public var sensitivity: Sensitivity
     public var alertDelay: AlertDelay
@@ -14,6 +15,9 @@ public struct MonitorSettings: Codable, Equatable {
     public var bannerSize: BannerSize
     /// Whether a posture alert's banner carries the live camera picture; without it the banner shows a posture icon.
     public var bannerShowsCamera = defaultBannerShowsCamera
+    /// Whether the app window shows the camera picture clearly. Blurred until the user asks for it, so opening the
+    /// window does not put their face up by surprise; after that the last choice stays.
+    public var windowShowsCamera = defaultWindowShowsCamera
     public var cameraFraming: CameraFraming
     /// Each camera view measures differently, so each has its own calibrations.
     private var presetsByFraming: [CameraFraming: PosturePresets] = [:]
@@ -38,6 +42,7 @@ public struct MonitorSettings: Codable, Equatable {
         case alertSound
         case bannerSize
         case bannerShowsCamera
+        case windowShowsCamera
         case cameraFraming
         case presets
         // Before presets there was one calibration per camera view, and before that a single one.
@@ -53,6 +58,7 @@ public struct MonitorSettings: Codable, Equatable {
         alertSound = try container.decodeIfPresent(AlertSound.self, forKey: .alertSound) ?? Self.defaultAlertSound
         bannerSize = try container.decodeIfPresent(BannerSize.self, forKey: .bannerSize) ?? Self.defaultBannerSize
         bannerShowsCamera = try container.decodeIfPresent(Bool.self, forKey: .bannerShowsCamera) ?? Self.defaultBannerShowsCamera
+        windowShowsCamera = try container.decodeIfPresent(Bool.self, forKey: .windowShowsCamera) ?? Self.defaultWindowShowsCamera
         cameraFraming = try container.decodeIfPresent(CameraFraming.self, forKey: .cameraFraming) ?? Self.defaultCameraFraming
         if let saved = try container.decodeIfPresent([CameraFraming: PosturePresets].self, forKey: .presets) {
             presetsByFraming = saved
@@ -80,6 +86,7 @@ public struct MonitorSettings: Codable, Equatable {
         try container.encode(alertSound, forKey: .alertSound)
         try container.encode(bannerSize, forKey: .bannerSize)
         try container.encode(bannerShowsCamera, forKey: .bannerShowsCamera)
+        try container.encode(windowShowsCamera, forKey: .windowShowsCamera)
         try container.encode(cameraFraming, forKey: .cameraFraming)
         try container.encode(presetsByFraming, forKey: .presets)
     }

@@ -30,6 +30,7 @@ struct MonitorSettingsTests {
         settings.presets.save(CalibrationResult(metrics: metrics, landmarks: landmarks))
         settings.presets.save(CalibrationResult(metrics: metrics, landmarks: nil), asNew: "회사")
         settings.bannerShowsCamera = false
+        settings.windowShowsCamera = true
         let data = try JSONEncoder().encode(settings)
         let decoded = try JSONDecoder().decode(MonitorSettings.self, from: data)
         #expect(decoded == settings)
@@ -45,6 +46,7 @@ struct MonitorSettingsTests {
         #expect(decoded.alertSound == MonitorSettings.defaultAlertSound)
         #expect(decoded.bannerSize == MonitorSettings.defaultBannerSize)
         #expect(decoded.bannerShowsCamera)
+        #expect(!decoded.windowShowsCamera)
     }
 
     @Test func aCalibrationSavedBeforePresetsBecomesTheFirstPreset() throws {
